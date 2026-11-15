@@ -102,7 +102,10 @@
   #cmpBtn{margin-top:12px}
   .cmp{text-align:center}
   .cmp .phead{text-align:left}
-  .cmp svg{width:170px;height:170px;display:block;margin:2px auto 6px}
+  /* the arrow is its own layer, so it can tilt out of the screen (perspective) */
+  .cmpw{position:relative;width:170px;height:170px;margin:2px auto 6px;perspective:320px}
+  .cmpw svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #cmpArrow{transform-origin:50% 50%}
   .turn{font-size:17px;font-weight:600;margin:0 0 3px}
   .turn b{color:var(--accent)}
 
@@ -224,7 +227,7 @@
         </div>
         <div class="skypos cmp" id="cmpBox" hidden>
           <div class="phead"><span class="ptitle" id="cmpTitle"></span><button class="guide-x" id="cmpClose" aria-label="Close">&times;</button></div>
-          <svg viewBox="0 0 100 100" id="cmpDial" aria-hidden="true"></svg>
+          <div class="cmpw"><svg viewBox="0 0 100 100" id="cmpDial" aria-hidden="true"></svg><svg viewBox="0 0 100 100" id="cmpArrow" aria-hidden="true" hidden><path d="M50 18 L74 46 H60 V80 H40 V46 H26 Z" fill="color-mix(in srgb,var(--accent) 22%,transparent)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
           <p class="turn" id="cmpTurn"></p>
           <p class="psm" id="cmpSub"></p>
           <p class="pnote" id="cmpNote"></p>
@@ -329,8 +332,9 @@ var I18N={
   cmpBtn:"◎ Point me to the moon", cmpTitle:"Point me to the moon",
   turnR:"Turn <b>{n}° right</b>", turnL:"Turn <b>{n}° left</b>", ahead:"<b>Straight ahead</b>",
   tilt:"then tilt up {n}°", tiltOnly:"Tilt up {n}°", cmpBelow:"Below the horizon: it rises there at {t}.",
+  tiltUp:"Tilt up {n}°", tiltDown:"Tilt down {n}°", rightH:"Right height", found:"<b>There it is</b>",
   cmpWait:"Waiting for the compass…",
-  cmpNote:"Hold the phone flat or upright and point its top edge. Phone compasses can be 10–20° off, more indoors or near metal; move the phone in a figure 8 to calibrate.",
+  cmpNote:"Hold the phone in front of you, screen up, and point with its top edge: turn until the arrow points straight ahead, tilt until it lies flat. Phone compasses can be 10–20° off, more indoors or near metal; move the phone in a figure 8 to calibrate.",
   cmpNone:"This device doesn't report a compass direction.",
   cmpDenied:"No access to the motion sensors. Reload the page and allow access when asked.",
   guideTitle:"How it works",
@@ -372,8 +376,9 @@ var I18N={
   cmpBtn:"◎ Wijs de maan aan", cmpTitle:"Wijs de maan aan",
   turnR:"Draai <b>{n}° naar rechts</b>", turnL:"Draai <b>{n}° naar links</b>", ahead:"<b>Recht voor je</b>",
   tilt:"en kantel {n}° omhoog", tiltOnly:"Kantel {n}° omhoog", cmpBelow:"Onder de horizon: hij komt daar op om {t}.",
+  tiltUp:"Kantel {n}° omhoog", tiltDown:"Kantel {n}° omlaag", rightH:"Goede hoogte", found:"<b>Daar staat hij</b>",
   cmpWait:"Wachten op het kompas…",
-  cmpNote:"Houd de telefoon plat of rechtop en wijs met de bovenrand. Telefoonkompassen zitten er vaak 10–20° naast, binnen of bij metaal meer; beweeg de telefoon in een 8-vorm om te kalibreren.",
+  cmpNote:"Houd de telefoon voor je, scherm boven, en wijs met de bovenrand: draai tot de pijl recht vooruit wijst, kantel tot hij plat ligt. Telefoonkompassen zitten er vaak 10–20° naast, binnen of bij metaal meer; beweeg de telefoon in een 8-vorm om te kalibreren.",
   cmpNone:"Dit apparaat geeft geen kompasrichting door.",
   cmpDenied:"Geen toegang tot de bewegingssensoren. Laad de pagina opnieuw en geef toegang als daarom gevraagd wordt.",
   guideTitle:"Zo werkt het",
@@ -645,7 +650,7 @@ function renderSky(t,age,lit){
    iOS: webkitCompassHeading, after DeviceOrientationEvent.requestPermission()
    from a tap. Android/Chrome: deviceorientationabsolute (alpha anticlockwise
    from north). Nothing is stored; the listeners go when the box is closed. */
-var cmp={on:false,h:null,x:0,y:0,raf:0,wait:0,tick:0};
+var cmp={on:false,h:null,x:0,y:0,p:null,raf:0,wait:0,tick:0};
 var canCompass="DeviceOrientationEvent" in window&&window.matchMedia&&matchMedia("(pointer:coarse)").matches;
 function screenAngle(){return screen.orientation&&typeof screen.orientation.angle==="number"?screen.orientation.angle:(window.orientation||0);}
 function onOri(e){
@@ -657,29 +662,47 @@ function onOri(e){
   // smooth on the unit circle, so 359° -> 1° doesn't swing round
   if(cmp.h===null){cmp.x=Math.sin(h);cmp.y=Math.cos(h);}else{cmp.x+=(Math.sin(h)-cmp.x)*.25;cmp.y+=(Math.cos(h)-cmp.y)*.25;}
   cmp.h=(Math.atan2(cmp.x,cmp.y)/RAD+360)%360;
+  // where the top edge points up or down: beta, folded back past upright.
+  // Portrait only; in landscape the top edge is another axis, so no tilt then.
+  var el=null;
+  if(typeof e.beta==="number"&&screenAngle()%180===0){el=e.beta>90?180-e.beta:e.beta<-90?-180-e.beta:e.beta;if(screenAngle()===180)el=-el;}
+  cmp.p=el===null?null:cmp.p===null?el:cmp.p+(el-cmp.p)*.25;
   if(!cmp.raf)cmp.raf=requestAnimationFrame(function(){cmp.raf=0;cmpDraw();});
 }
 function cmpDraw(){
   if(!cmp.on)return;
   var turn=document.getElementById("cmpTurn"),sub=document.getElementById("cmpSub");
   setTxt("cmpTitle",tr("cmpTitle"));setTxt("cmpNote",tr("cmpNote"));
-  if(cmp.h===null){turn.innerHTML="";sub.textContent=tr("cmpWait");document.getElementById("cmpDial").innerHTML=cmpSvg(null,0);return;}
+  var arrow=document.getElementById("cmpArrow");
+  if(cmp.h===null){turn.innerHTML="";sub.textContent=tr("cmpWait");document.getElementById("cmpDial").innerHTML=cmpSvg(null,0);arrow.toggleAttribute("hidden",true);return;}
   var t=Date.now(),pl=place(),m=moonAt(t,pl),up=m.alt>H0,rise=up?null:nextCross(t,pl,true);
   var az=rise?moonAt(rise,pl).az:m.az,rel=(az-cmp.h+540)%360-180,n=Math.round(Math.abs(rel)/5)*5,ahead=Math.abs(rel)<=7;
-  document.getElementById("cmpDial").innerHTML=cmpSvg(rel,cmp.h);
-  turn.innerHTML=ahead?tr("ahead"):tr(rel>0?"turnR":"turnL",{n:n});
-  var alt=Math.max(0,Math.round(m.alt));
-  sub.textContent=up?tr(ahead?"tiltOnly":"tilt",{n:alt})+fistTxt(alt):rise?tr("cmpBelow",{t:when(rise,t)}):tr("below");
+  // height: the moon (or the horizon where it rises) against where the top edge points.
+  // The arrow banks by that difference (at most 70°) and lies flat at the right height;
+  // a dashed outline stays in the screen plane as a reference.
+  var alt=Math.max(0,Math.round(m.alt)),dh=cmp.p===null?0:(up?m.alt:0)-cmp.p,tilt=Math.max(-70,Math.min(70,dh));
+  document.getElementById("cmpDial").innerHTML=cmpSvg(rel,cmp.h,Math.abs(tilt)>2);
+  arrow.toggleAttribute("hidden",false); // an SVG element has no .hidden property
+  arrow.style.transform="rotate("+rel.toFixed(1)+"deg) rotateX("+(-tilt).toFixed(1)+"deg)";
+  var hOk=Math.abs(dh)<=5,hn=Math.max(5,Math.round(Math.abs(dh)/5)*5);
+  if(cmp.p===null){ // no tilt reading (landscape): the old wording
+    turn.innerHTML=ahead?tr("ahead"):tr(rel>0?"turnR":"turnL",{n:n});
+    sub.textContent=up?tr(ahead?"tiltOnly":"tilt",{n:alt})+fistTxt(alt):rise?tr("cmpBelow",{t:when(rise,t)}):tr("below");
+    return;
+  }
+  turn.innerHTML=ahead&&hOk&&up?tr("found"):ahead?tr("ahead"):tr(rel>0?"turnR":"turnL",{n:n});
+  if(!up)sub.textContent=rise?tr("cmpBelow",{t:when(rise,t)}):tr("below");
+  else sub.textContent=hOk?tr("rightH")+" · "+tr("altUp",{n:alt})+fistTxt(alt):tr(dh>0?"tiltUp":"tiltDown",{n:hn});
 }
 // the top tick is where the phone points; N turns with the world, the arrow turns about its centre
-function cmpSvg(rel,h){
+function cmpSvg(rel,h,ghost){
   var s='<circle cx="50" cy="50" r="44" fill="#17171b" stroke="var(--border)"/><path d="M50 3 l-4 7 h8z" fill="#6f6c76"/>';
   ["N","E","S","W"].forEach(function(l,i){
     var a=(i*90-h)*RAD,x=50+37*Math.sin(a),y=50-37*Math.cos(a);
     s+=i?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.3" fill="#6f6c76"/>':
       '<text x="'+x.toFixed(1)+'" y="'+(y+3.2).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">N</text>';
   });
-  if(rel!==null)s+='<g transform="rotate('+rel.toFixed(1)+' 50 50)"><path d="M50 18 L74 46 H60 V80 H40 V46 H26 Z" fill="color-mix(in srgb,var(--accent) 22%,transparent)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></g>';
+  if(rel!==null&&ghost)s+='<path transform="rotate('+rel.toFixed(1)+' 50 50)" d="M50 18 L74 46 H60 V80 H40 V46 H26 Z" fill="none" stroke="#6f6c76" stroke-width="1.2" stroke-dasharray="3 3" stroke-linejoin="round"/>';
   return s;
 }
 function cmpShow(on){
@@ -691,7 +714,7 @@ function cmpStart(){
   setNow();buildStrip();centreStrip(true);render();
   // listen anyway after a refusal: if headings still arrive, it works; if not, say why
   function go(refused){
-    cmp.h=null;cmpShow(true);cmpDraw();
+    cmp.h=null;cmp.p=null;cmpShow(true);cmpDraw();
     window.addEventListener("deviceorientationabsolute",onOri);
     window.addEventListener("deviceorientation",onOri);
     clearTimeout(cmp.wait);
