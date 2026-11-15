@@ -348,6 +348,13 @@
   }
   window.GMT={
     sub:function(){return tr("sub");},
+    // "where you are" from this tab (stored choice, else this device's city),
+    // used by the moon tab for the moon's place in the sky; read fresh each call
+    here:function(){
+      var s={};try{s=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){}
+      var c=city(s.loc)||city(deviceCity());
+      return {tz:c[0],name:name(c[0]),lon:c[3],lat:c[4]};
+    },
     show:function(){
       if(!st){load();fromLink();}
       if(!bound)bind();

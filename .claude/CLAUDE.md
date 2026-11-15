@@ -254,7 +254,11 @@ Backup-JSON = de volledige opgeslagen data plus stempel (`WatchData.backupData`)
 - Maanvenster als SVG: schijf met twee manen die achter twee bulten draaien; volle maan midden bovenaan, nieuwe maan achter een bult. Vaste kleuren (blauw/goud), alleen het streepje bovenaan in accentkleur.
 - Waarschuwing: corrector niet tussen ~21:00 en 03:00 (handleiding). Driftregel: standaard loopt ~elke 2 jaar en 8 maanden een dag achter.
 - Bewust geen homepage-tegel (te weinig gebruikt; de vier tegels blijven rustig) en geen tabbladen met Rate/Reserve (die hebben een horlogekeuze, Moon Phase niet). Rate en Reserve blijven direct in de balk.
-- Nog niet: sectie in de Guide, koppeling met de Collection (type bij Details, logboekregel "maan ingesteld" met drift-herinnering).
+- "In the sky" / "Aan de hemel" onderaan het paneel "The moon now": hemelschijf van bovenaf (rand = horizon, midden = zenit, N boven in accentkleur, maantje in de juiste fase, gele stip = zon als die op is; onder de horizon een gestippeld rondje op de rand waar hij opkomt), richting in 16 windstreken + hoogtewoord, hoogte in graden en vuisten (~10° per vuist op armlengte, halve stappen), op- of ondergangstijd met richting (weekdag tussen haakjes als het een andere dag is) en één regel: te dicht bij nieuwe maan (< 3% verlicht), zon op (bleek) of zon onder (goed moment), of "komt op bij daglicht". Volgt de dagstrook en tijdschuif. Rekent op het gekozen moment, tijden in apparaattijd.
+- Positie: maan volgens Meeus hfst. 47 (grootste termen), zon met de Almanac-formule; topocentrische hoogte (parallax), op/onder bij het middelpunt op −0,83°. Getoetst tegen PyEphem (Amsterdam, vijf momenten): binnen 0,05° en ~1 minuut.
+- Bewust geen Geolocation: de plaats is de stad van "Where you are" op de GMT-tab, anders de stad bij de tijdzone van het apparaat (`GMT.here()` in `gmt.js`, leest `siouxWatchGmt` elke keer opnieuw). De stadsnaam rechtsboven linkt naar `#gmt`. Een paar honderd km ernaast scheelt maar een paar graden.
+- "Point me to the moon" / "Wijs de maan aan": gestippelde knop, alleen op aanraakschermen (`pointer:coarse`). Zet de tijd op nu en vervangt het blok door een kompas: schijf met vaste markering bovenaan (waar de telefoon heen wijst), N die met de wereld meedraait, en een brede blokpijl die om zijn eigen midden draait (gekozen boven een wijzer-achtige pijl, die leek te veel op een klokwijzer). Tekst "Turn 50° right" (per 5°, binnen 7° "Straight ahead") en "then tilt up 18°"; onder de horizon wijst hij naar het opkomstpunt. iOS: `DeviceOrientationEvent.requestPermission()` op de tik, dan `webkitCompassHeading`; Android: `deviceorientationabsolute` (360 − alpha). Ook na een weigering wordt geluisterd; komt er na 3 s niets, dan een melding. Richting afgevlakt op de eenheidscirkel. Niets opgeslagen; × of de GMT-tab zet de luisteraars uit. Op een echte telefoon nog niet getest.
+- Nog niet: koppeling met de Collection (type bij Details, logboekregel "maan ingesteld" met drift-herinnering).
 
 ## Thema's
 
@@ -282,6 +286,7 @@ Watch Café (standaard, `#d96a41`), Day-Date (`#d4af52`, verving Pepsi), Snowfla
 
 - [x] Complications: sectie in de Guide (tussen Power Reserve en Backup Viewer, maan-icoon) en woordenlijst (GMT, Flyer GMT, Caller GMT; Bezel noemt de 24-uursrand).
 - [ ] Flyer (`flyer/index.html` + PDF) noemt nog "Moon Phase"; bijwerken naar Complications/GMT.
+- [ ] Moon phase: "Point me to the moon" op een echte iPhone en Android testen (toestemming, richting, liggend scherm).
 - [ ] GMT: kroonstand en datuminstelling bij callers en draairichting van de rand op echte horloges controleren.
 
 - [x] Oude `viewer.html` in de root verwijderd (commit b46e201); `watchrate/viewer.html` is de enige viewer.

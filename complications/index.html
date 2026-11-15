@@ -11,7 +11,7 @@
 
 <script src="/nav.js" defer></script>
 <script src="worldmap.js?v=2"></script>
-<script src="gmt.js?v=3"></script>
+<script src="gmt.js?v=4"></script>
 <style>
   :root{
     --page:#121215; --card:#1c1c21; --card2:#202026; --border:#33333c;
@@ -87,6 +87,24 @@
   .pfact{font-size:13.5px;color:var(--muted);line-height:1.5}
   .dates{margin:16px 0 0;padding:12px 0 0;border-top:1px dashed var(--border);display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
   .dates dt{color:var(--muted)} .dates dd{margin:0}
+  /* the moon's place in the sky, and the compass mode on phones */
+  .skypos{margin:16px 0 0;padding:12px 0 0;border-top:1px dashed var(--border)}
+  .phead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 10px}
+  .phead .ptitle{margin:0}
+  .city{font-size:12.5px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
+  .city:hover{color:var(--ink)}
+  .posrow{display:flex;gap:14px;align-items:center}
+  .posrow svg{width:92px;height:92px;flex:none}
+  .pbig{font-size:15px;font-weight:600;margin:0 0 3px}
+  .psm{font-size:13px;color:var(--muted);line-height:1.5;margin:0}
+  .pnote{font-size:12.5px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+  .pnote:empty{display:none}
+  #cmpBtn{margin-top:12px}
+  .cmp{text-align:center}
+  .cmp .phead{text-align:left}
+  .cmp svg{width:170px;height:170px;display:block;margin:2px auto 6px}
+  .turn{font-size:17px;font-weight:600;margin:0 0 3px}
+  .turn b{color:var(--accent)}
 
   .typebox{margin-bottom:18px;max-width:340px}
   .steps{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -195,6 +213,22 @@
           <div><p class="pname" id="pname"></p><div class="pfact" id="pfact"></div></div>
         </div>
         <dl class="dates" id="dates"></dl>
+        <div class="skypos" id="posBox">
+          <div class="phead"><span class="ptitle" id="posTitle"></span><a class="city" id="posCity" href="#gmt"></a></div>
+          <div class="posrow">
+            <svg viewBox="0 0 100 100" id="posDial" aria-hidden="true"></svg>
+            <div><p class="pbig" id="posBig"></p><p class="psm" id="posSm"></p></div>
+          </div>
+          <p class="pnote" id="posNote"></p>
+          <button class="dash sm" id="cmpBtn" hidden></button>
+        </div>
+        <div class="skypos cmp" id="cmpBox" hidden>
+          <div class="phead"><span class="ptitle" id="cmpTitle"></span><button class="guide-x" id="cmpClose" aria-label="Close">&times;</button></div>
+          <svg viewBox="0 0 100 100" id="cmpDial" aria-hidden="true"></svg>
+          <p class="turn" id="cmpTurn"></p>
+          <p class="psm" id="cmpSub"></p>
+          <p class="pnote" id="cmpNote"></p>
+        </div>
       </div>
 
       <div>
@@ -281,6 +315,22 @@ var I18N={
   driftPrec:"A precision moonphase stays within a day for a century or more; reset it after the watch has stopped.",
   phases:["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"],
   newM:"new moon", fullM:"full moon",
+  posTitle:"In the sky", posCityT:"Place from the GMT tab (“Where you are”)",
+  dirs:["north","north-northeast","northeast","east-northeast","east","east-southeast","southeast","south-southeast","south","south-southwest","southwest","west-southwest","west","west-northwest","northwest","north-northwest"],
+  heights:["just above the horizon","low","halfway up","high"],
+  posUp:"{dir}, {h}", altUp:"{n}° up", fist:"about {n} fist", fists:"about {n} fists",
+  below:"Below the horizon", rises:"Rises {t} in the {dir}", sets:"Sets {t} in the {dir}",
+  noteNew:"Around new moon it's too close to the sun to see.",
+  noteSun:"The sun is up: the moon is faint in daylight.",
+  noteDark:"The sun is down: a good time to look.",
+  noteRiseDay:"It rises in daylight and shows best after sunset.",
+  cmpBtn:"◎ Point me to the moon", cmpTitle:"Point me to the moon",
+  turnR:"Turn <b>{n}° right</b>", turnL:"Turn <b>{n}° left</b>", ahead:"<b>Straight ahead</b>",
+  tilt:"then tilt up {n}°", tiltOnly:"Tilt up {n}°", cmpBelow:"Below the horizon: it rises there at {t}.",
+  cmpWait:"Waiting for the compass…",
+  cmpNote:"Hold the phone flat or upright and point its top edge. Phone compasses can be 10–20° off, more indoors or near metal; move the phone in a figure 8 to calibrate.",
+  cmpNone:"This device doesn't report a compass direction.",
+  cmpDenied:"No access to the motion sensors. Reload the page and allow access when asked.",
   guideTitle:"How it works",
   guideIntro:"Most moonphase watches advance the moon disc one step a day. After the watch has stopped, you set it with the corrector, a small pusher in the case side.",
   gStep1:"Pick the day and time you're setting the watch in the strip at the top. It starts at now; the moon moves with you as you slide.",
@@ -306,6 +356,22 @@ var I18N={
   driftPrec:"Een precisie-maanstand blijft een eeuw of langer binnen een dag; zet hem opnieuw gelijk als het horloge heeft stilgestaan.",
   phases:["Nieuwe maan","Wassende sikkel","Eerste kwartier","Wassende maan","Volle maan","Afnemende maan","Laatste kwartier","Afnemende sikkel"],
   newM:"nieuwe maan", fullM:"volle maan",
+  posTitle:"Aan de hemel", posCityT:"Plaats van de GMT-tab („Waar je bent”)",
+  dirs:["noord","noordnoordoost","noordoost","oostnoordoost","oost","oostzuidoost","zuidoost","zuidzuidoost","zuid","zuidzuidwest","zuidwest","westzuidwest","west","westnoordwest","noordwest","noordnoordwest"],
+  heights:["vlak boven de horizon","laag","halverwege","hoog"],
+  posUp:"{dir}, {h}", altUp:"{n}° hoog", fist:"ongeveer {n} vuist", fists:"ongeveer {n} vuisten",
+  below:"Onder de horizon", rises:"Komt op om {t} in het {dir}en", sets:"Gaat onder om {t} in het {dir}en",
+  noteNew:"Rond nieuwe maan staat hij te dicht bij de zon om te zien.",
+  noteSun:"De zon is op: overdag is de maan bleek.",
+  noteDark:"De zon is onder: een goed moment om te kijken.",
+  noteRiseDay:"Hij komt op bij daglicht en is het best te zien na zonsondergang.",
+  cmpBtn:"◎ Wijs de maan aan", cmpTitle:"Wijs de maan aan",
+  turnR:"Draai <b>{n}° naar rechts</b>", turnL:"Draai <b>{n}° naar links</b>", ahead:"<b>Recht voor je</b>",
+  tilt:"en kantel {n}° omhoog", tiltOnly:"Kantel {n}° omhoog", cmpBelow:"Onder de horizon: hij komt daar op om {t}.",
+  cmpWait:"Wachten op het kompas…",
+  cmpNote:"Houd de telefoon plat of rechtop en wijs met de bovenrand. Telefoonkompassen zitten er vaak 10–20° naast, binnen of bij metaal meer; beweeg de telefoon in een 8-vorm om te kalibreren.",
+  cmpNone:"Dit apparaat geeft geen kompasrichting door.",
+  cmpDenied:"Geen toegang tot de bewegingssensoren. Laad de pagina opnieuw en geef toegang als daarom gevraagd wordt.",
   guideTitle:"Zo werkt het",
   guideIntro:"De meeste maanstandhorloges zetten de maanschijf één stap per dag door. Heeft het horloge stilgestaan, dan zet je hem gelijk met de corrector, een klein drukknopje in de zijkant van de kast.",
   gStep1:"Kies in de strook bovenaan de dag en tijd waarop je het horloge gelijkzet. Hij begint op nu; de maan beweegt mee terwijl je schuift.",
@@ -352,6 +418,71 @@ function watchPos(t){
 // presses from a centred full moon: the nearest whole number, wrapping to 0 just before full
 function pressesFor(pos){var n=Math.round(pos);return n>=WATCH||WATCH-pos<Math.abs(pos-n)?0:n;}
 function ageAt(t){return (t-phaseTime(lastPhase(t,false)))/D;}
+
+/* ===== moon and sun in the sky =====
+   Moon after Meeus ch. 47 (largest terms, a few tenths of a degree), sun after
+   the low-precision formula of the Astronomical Almanac (~0.01°). Altitude is
+   topocentric (moon parallax up to ~1°); azimuth from north, clockwise.
+   The place is a city from the GMT tab, so no location access is needed:
+   a few hundred km off moves the moon only a few degrees. */
+var RAD=Math.PI/180;
+function jd(t){return t/D+2440587.5;}
+function moonEcl(t){
+  var T=(jd(t+69e3)-2451545)/36525,r=RAD,s=Math.sin,c=Math.cos;
+  var Lp=218.3164477+481267.88123421*T,Dm=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,
+      Mp=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T,E=1-0.002516*T;
+  var A1=119.75+131.849*T,A2=53.09+479264.29*T,A3=313.45+481266.484*T;
+  // [D, M, M', F, longitude (1e-6 °), distance (m)]
+  var LR=[[0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],
+    [0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],
+    [2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],[0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],
+    [0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],
+    [2,1,-1,0,-7888,24208],[2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],
+    [2,0,2,0,3994,-10445],[4,0,0,0,3861,-11650],[2,0,-3,0,3665,14403]];
+  // [D, M, M', F, latitude (1e-6 °)]
+  var B=[[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],
+    [2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200]];
+  function e(m){return m===0?1:Math.abs(m)===1?E:E*E;}
+  var sl=0,sr=0,sb=0,i,a,x;
+  for(i=0;i<LR.length;i++){a=LR[i];x=(a[0]*Dm+a[1]*M+a[2]*Mp+a[3]*F)*r;sl+=a[4]*e(a[1])*s(x);sr+=a[5]*e(a[1])*c(x);}
+  for(i=0;i<B.length;i++){a=B[i];x=(a[0]*Dm+a[1]*M+a[2]*Mp+a[3]*F)*r;sb+=a[4]*e(a[1])*s(x);}
+  sl+=3958*s(A1*r)+1962*s((Lp-F)*r)+318*s(A2*r);
+  sb+=-2235*s(Lp*r)+382*s(A3*r)+175*s((A1-F)*r)+175*s((A1+F)*r)+127*s((Lp-Mp)*r)-115*s((Lp+Mp)*r);
+  return {lon:Lp+sl/1e6,lat:sb/1e6,dist:385000.56+sr/1000,eps:23.4393-0.013*T};
+}
+function sunEcl(t){
+  var n=jd(t)-2451545,g=(357.528+0.9856003*n)*RAD;
+  return {lon:280.46+0.9856474*n+1.915*Math.sin(g)+0.02*Math.sin(2*g),lat:0,dist:1.496e8,eps:23.439-4e-7*n};
+}
+// ecliptic -> altitude/azimuth for a place (lon east +, lat north +)
+function horizon(p,t,lon,lat){
+  var l=p.lon*RAD,b=p.lat*RAD,ep=p.eps*RAD,ph=lat*RAD;
+  var ra=Math.atan2(Math.sin(l)*Math.cos(ep)-Math.tan(b)*Math.sin(ep),Math.cos(l));
+  var dec=Math.asin(Math.sin(b)*Math.cos(ep)+Math.cos(b)*Math.sin(ep)*Math.sin(l));
+  var H=(280.46061837+360.98564736629*(jd(t)-2451545)+lon)*RAD-ra;
+  var alt=Math.asin(Math.sin(ph)*Math.sin(dec)+Math.cos(ph)*Math.cos(dec)*Math.cos(H))/RAD;
+  var az=(Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(ph)-Math.tan(dec)*Math.cos(ph))/RAD+540)%360;
+  alt-=Math.asin(6378.14/p.dist)*Math.cos(alt*RAD)/RAD; // parallax: the view from the surface, not the centre
+  return {alt:alt,az:az};
+}
+function moonAt(t,pl){return horizon(moonEcl(t),t,pl.lon,pl.lat);}
+function sunAt(t,pl){return horizon(sunEcl(t),t,pl.lon,pl.lat);}
+// rise/set: the centre 0.83° below the horizon (refraction 34′ + half the disc)
+var H0=-0.83;
+// the next time after t that the moon rises (up=true) or sets, within 36 h; null if not
+function nextCross(t,pl,up){
+  var step=10*6e4,a=t,ha=moonAt(a,pl).alt-H0;
+  for(var b=t+step;b<=t+36*36e5;b+=step){
+    var hb=moonAt(b,pl).alt-H0;
+    if(up?(ha<0&&hb>=0):(ha>=0&&hb<0)){
+      var lo=a,hi=b;
+      while(hi-lo>3e4){var m=(lo+hi)/2,hm=moonAt(m,pl).alt-H0;if(up?hm<0:hm>=0)lo=m;else hi=m;}
+      return hi;
+    }
+    a=b;ha=hb;
+  }
+  return null;
+}
 
 /* ===== drawings ===== */
 // the moon in the sky, as seen from the northern hemisphere
@@ -435,6 +566,7 @@ function render(){
   setTxt("pname",phaseName(t));
   document.getElementById("pfact").innerHTML=tr("daysOld",{n:age.toFixed(1).replace(".",lang==="nl"?",":".")})+"<br>"+tr("lit",{n:lit});
   document.getElementById("dates").innerHTML="<dt>"+tr("lastFull")+"</dt><dd>"+fmt(fullT)+"</dd><dt>"+tr("nextNew")+"</dt><dd>"+fmt(phaseTime(kN+1))+"</dd><dt>"+tr("nextFull")+"</dt><dd>"+fmt(phaseTime(kF+1))+"</dd>";
+  renderSky(t,age,lit);
   document.getElementById("stdSteps").hidden=prec;
   setTxt("n",n);
   setTxt("ncap",tr("ncap",{d:fmt(fullT)}));
@@ -446,6 +578,131 @@ function render(){
   setTxt("rescap",prec?tr("capPrec",{x:x}):tr("capStd",{x:x,n:n}));
   setTxt("driftLine",tr(prec?"driftPrec":"driftStd"));
 }
+/* ===== in the sky: direction, height, rise and set at the chosen time ===== */
+function place(){return window.GMT&&GMT.here?GMT.here():{name:"Amsterdam",lon:4.9,lat:52.37};}
+function dirName(az){return tr("dirs")[Math.round(az/22.5)%16];}
+function cap1(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+// a fist at arm's length is ~10°, in half fists
+function fistTxt(alt){
+  var f=Math.round(alt/5)/2;if(f<.5)return "";
+  var n=(Math.floor(f)||"")+(f%1?"½":"");
+  return " · "+tr(f>=(lang==="nl"?2:1.5)?"fists":"fist",{n:n}); // "1½ fists", "1½ vuist"
+}
+function heightName(alt){return tr("heights")[alt<10?0:alt<30?1:alt<60?2:3];}
+// a time, with the weekday when it's not on the day of ref
+function when(t,ref){
+  var s=new Date(t).toLocaleTimeString(tr("locale"),{hour:"2-digit",minute:"2-digit"});
+  return midnight(t)===midnight(ref)?s:s+" ("+new Date(t).toLocaleDateString(tr("locale"),{weekday:"short"}).replace(".","")+")";
+}
+function polar(az,alt,R){var r=R*(90-Math.max(0,alt))/90,a=az*RAD;return [50+r*Math.sin(a),50-r*Math.cos(a)];}
+// seen from above: the rim is the horizon, the centre straight up, north at the top
+function dial(m,age,riseAz,sun){
+  var h='<circle cx="50" cy="50" r="40" fill="#17171b" stroke="var(--border)"/>'+
+    '<circle cx="50" cy="50" r="26.7" fill="none" stroke="#2a2a31" stroke-dasharray="2 3"/>'+
+    '<circle cx="50" cy="50" r="13.3" fill="none" stroke="#2a2a31" stroke-dasharray="2 3"/>'+
+    '<text x="50" y="8" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">N</text>'+
+    '<text x="96" y="53" text-anchor="middle" font-size="9" fill="#6f6c76">E</text>'+
+    '<text x="50" y="99" text-anchor="middle" font-size="9" fill="#6f6c76">S</text>'+
+    '<text x="4" y="53" text-anchor="middle" font-size="9" fill="#6f6c76">W</text>';
+  if(sun.alt>H0){var s=polar(sun.az,sun.alt,40);h+='<circle cx="'+s[0].toFixed(1)+'" cy="'+s[1].toFixed(1)+'" r="4" fill="#ffc94a"/>';}
+  if(m.alt>H0){
+    var p=polar(m.az,m.alt,40),k=.16;
+    h+='<g transform="translate('+(p[0]-50*k).toFixed(2)+','+(p[1]-50*k).toFixed(2)+') scale('+k+')">'+skyMoon(age)+'</g>';
+  }else if(riseAz!=null){
+    var q=polar(riseAz,0,40);
+    h+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="5" fill="#17171b" stroke="#e9dcae" stroke-dasharray="2 2"/>';
+  }
+  return h;
+}
+function renderSky(t,age,lit){
+  var pl=place(),m=moonAt(t,pl),sun=sunAt(t,pl),up=m.alt>H0;
+  var rise=nextCross(t,pl,true),set=nextCross(t,pl,false),riseAz=rise?moonAt(rise,pl).az:null;
+  var city=document.getElementById("posCity");city.textContent=pl.name;city.title=tr("posCityT");
+  document.getElementById("posDial").innerHTML=dial(m,age,riseAz,sun);
+  var lines=[],note="";
+  if(up){
+    var alt=Math.max(0,Math.round(m.alt));
+    setTxt("posBig",cap1(tr("posUp",{dir:dirName(m.az),h:heightName(m.alt)})));
+    lines.push(tr("altUp",{n:alt})+fistTxt(alt));
+    if(set)lines.push(tr("sets",{t:when(set,t),dir:dirName(moonAt(set,pl).az)}));
+    note=lit<3?tr("noteNew"):sun.alt>H0?tr("noteSun"):tr("noteDark");
+  }else{
+    setTxt("posBig",tr("below"));
+    if(rise)lines.push(tr("rises",{t:when(rise,t),dir:dirName(riseAz)}));
+    if(set&&(!rise||set>rise))lines.push(tr("sets",{t:when(set,t),dir:dirName(moonAt(set,pl).az)}));
+    if(lit<3)note=tr("noteNew");else if(rise&&sunAt(rise,pl).alt>H0)note=tr("noteRiseDay");
+  }
+  document.getElementById("posSm").innerHTML=lines.join("<br>");
+  setTxt("posNote",note);
+}
+
+/* ===== compass mode (phones): an arrow that points at the moon now =====
+   iOS: webkitCompassHeading, after DeviceOrientationEvent.requestPermission()
+   from a tap. Android/Chrome: deviceorientationabsolute (alpha anticlockwise
+   from north). Nothing is stored; the listeners go when the box is closed. */
+var cmp={on:false,h:null,x:0,y:0,raf:0,wait:0,tick:0};
+var canCompass="DeviceOrientationEvent" in window&&window.matchMedia&&matchMedia("(pointer:coarse)").matches;
+function screenAngle(){return screen.orientation&&typeof screen.orientation.angle==="number"?screen.orientation.angle:(window.orientation||0);}
+function onOri(e){
+  var h=null;
+  if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;
+  else if((e.type==="deviceorientationabsolute"||e.absolute)&&e.alpha!=null)h=360-e.alpha;
+  if(h===null||isNaN(h))return;
+  h=(h+screenAngle())*RAD;
+  // smooth on the unit circle, so 359° -> 1° doesn't swing round
+  if(cmp.h===null){cmp.x=Math.sin(h);cmp.y=Math.cos(h);}else{cmp.x+=(Math.sin(h)-cmp.x)*.25;cmp.y+=(Math.cos(h)-cmp.y)*.25;}
+  cmp.h=(Math.atan2(cmp.x,cmp.y)/RAD+360)%360;
+  if(!cmp.raf)cmp.raf=requestAnimationFrame(function(){cmp.raf=0;cmpDraw();});
+}
+function cmpDraw(){
+  if(!cmp.on)return;
+  var turn=document.getElementById("cmpTurn"),sub=document.getElementById("cmpSub");
+  setTxt("cmpTitle",tr("cmpTitle"));setTxt("cmpNote",tr("cmpNote"));
+  if(cmp.h===null){turn.innerHTML="";sub.textContent=tr("cmpWait");document.getElementById("cmpDial").innerHTML=cmpSvg(null,0);return;}
+  var t=Date.now(),pl=place(),m=moonAt(t,pl),up=m.alt>H0,rise=up?null:nextCross(t,pl,true);
+  var az=rise?moonAt(rise,pl).az:m.az,rel=(az-cmp.h+540)%360-180,n=Math.round(Math.abs(rel)/5)*5,ahead=Math.abs(rel)<=7;
+  document.getElementById("cmpDial").innerHTML=cmpSvg(rel,cmp.h);
+  turn.innerHTML=ahead?tr("ahead"):tr(rel>0?"turnR":"turnL",{n:n});
+  var alt=Math.max(0,Math.round(m.alt));
+  sub.textContent=up?tr(ahead?"tiltOnly":"tilt",{n:alt})+fistTxt(alt):rise?tr("cmpBelow",{t:when(rise,t)}):tr("below");
+}
+// the top tick is where the phone points; N turns with the world, the arrow turns about its centre
+function cmpSvg(rel,h){
+  var s='<circle cx="50" cy="50" r="44" fill="#17171b" stroke="var(--border)"/><path d="M50 3 l-4 7 h8z" fill="#6f6c76"/>';
+  ["N","E","S","W"].forEach(function(l,i){
+    var a=(i*90-h)*RAD,x=50+37*Math.sin(a),y=50-37*Math.cos(a);
+    s+=i?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.3" fill="#6f6c76"/>':
+      '<text x="'+x.toFixed(1)+'" y="'+(y+3.2).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">N</text>';
+  });
+  if(rel!==null)s+='<g transform="rotate('+rel.toFixed(1)+' 50 50)"><path d="M50 18 L74 46 H60 V80 H40 V46 H26 Z" fill="color-mix(in srgb,var(--accent) 22%,transparent)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></g>';
+  return s;
+}
+function cmpShow(on){
+  cmp.on=on;
+  document.getElementById("posBox").hidden=on;
+  document.getElementById("cmpBox").hidden=!on;
+}
+function cmpStart(){
+  setNow();buildStrip();centreStrip(true);render();
+  // listen anyway after a refusal: if headings still arrive, it works; if not, say why
+  function go(refused){
+    cmp.h=null;cmpShow(true);cmpDraw();
+    window.addEventListener("deviceorientationabsolute",onOri);
+    window.addEventListener("deviceorientation",onOri);
+    clearTimeout(cmp.wait);
+    cmp.wait=setTimeout(function(){if(cmp.on&&cmp.h===null)setTxt("cmpSub",tr(refused?"cmpDenied":"cmpNone"));},3000);
+    clearInterval(cmp.tick);cmp.tick=setInterval(cmpDraw,30000); // the moon moves ~0.25° a minute
+  }
+  if(typeof DeviceOrientationEvent.requestPermission==="function")
+    DeviceOrientationEvent.requestPermission().then(function(r){go(r!=="granted");},function(){go(true);});
+  else go(false);
+}
+function cmpStop(){
+  window.removeEventListener("deviceorientationabsolute",onOri);
+  window.removeEventListener("deviceorientation",onOri);
+  clearTimeout(cmp.wait);clearInterval(cmp.tick);cmpShow(false);
+}
+
 function applyStatic(){
   setTxt("title",tr("title"));setTxt("tabMoon",tr("tabMoon"));setTxt("tabGmt",tr("tabGmt"));
   setTxt("sub",tab==="gmt"&&window.GMT?GMT.sub():tr("sub"));setTxt("nowBtn",tr("now"));
@@ -454,6 +711,9 @@ function applyStatic(){
   document.getElementById("type").value=type;
   setTxt("s1h",tr("s1h"));setTxt("s1c",tr("s1c"));setTxt("s2h",tr("s2h"));setTxt("times",tr("times"));
   setTxt("warnLine",tr("warn"));
+  setTxt("posTitle",tr("posTitle"));setTxt("cmpBtn",tr("cmpBtn"));
+  document.getElementById("cmpBtn").hidden=!canCompass;
+  if(cmp.on)cmpDraw();
   setTxt("guideTitle",tr("guideTitle"));setTxt("guideIntro",tr("guideIntro"));
   ["gStep1","gStep2","gStep3"].forEach(function(k){document.getElementById(k).innerHTML=tr(k);});
   document.getElementById("helpBtn").setAttribute("aria-label",tr("guideTitle"));
@@ -471,6 +731,8 @@ document.getElementById("days").addEventListener("click",function(e){
   b.classList.add("sel");centreStrip(true);render();
 });
 document.getElementById("nowBtn").onclick=function(){setNow();buildStrip();centreStrip(true);render();};
+document.getElementById("cmpBtn").onclick=cmpStart;
+document.getElementById("cmpClose").onclick=cmpStop;
 document.getElementById("type").onchange=function(e){type=e.target.value;try{localStorage.setItem(TKEY,type);}catch(err){}render();};
 document.getElementById("helpBtn").onclick=function(){var g=document.getElementById(tab==="gmt"?"gGuide":"guide");g.hidden=!g.hidden;};
 document.getElementById("guideClose").onclick=function(){document.getElementById("guide").hidden=true;};
@@ -488,6 +750,7 @@ function showTab(t,push){
   if(push)history.replaceState(null,"","#"+tab);
   applyStatic();
   if(tab==="moon"){centreStrip(false);render();}
+  else if(cmp.on)cmpStop();
   else if(window.GMT)GMT.show();
 }
 document.getElementById("tabs").onclick=function(e){var b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab,true);};
