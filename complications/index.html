@@ -321,8 +321,10 @@ var I18N={
   posUp:"{dir}, {h}", altUp:"{n}° up", fist:"about {n} fist", fists:"about {n} fists",
   below:"Below the horizon", rises:"Rises {t} in the {dir}", sets:"Sets {t} in the {dir}",
   noteNew:"Around new moon it's too close to the sun to see.",
-  noteSun:"The sun is up: the moon is faint in daylight.",
-  noteDark:"The sun is down: a good time to look.",
+  noteSun:"Daylight makes it faint, but you can often still spot it.",
+  noteLow:"Very low: you'll only see it with an open view to the horizon.",
+  noteDark:"Visible now if the sky is clear.",
+  altLow:"less than 1° up",
   noteRiseDay:"It rises in daylight and shows best after sunset.",
   cmpBtn:"◎ Point me to the moon", cmpTitle:"Point me to the moon",
   turnR:"Turn <b>{n}° right</b>", turnL:"Turn <b>{n}° left</b>", ahead:"<b>Straight ahead</b>",
@@ -362,8 +364,10 @@ var I18N={
   posUp:"{dir}, {h}", altUp:"{n}° hoog", fist:"ongeveer {n} vuist", fists:"ongeveer {n} vuisten",
   below:"Onder de horizon", rises:"Komt op om {t} in het {dir}en", sets:"Gaat onder om {t} in het {dir}en",
   noteNew:"Rond nieuwe maan staat hij te dicht bij de zon om te zien.",
-  noteSun:"De zon is op: overdag is de maan bleek.",
-  noteDark:"De zon is onder: een goed moment om te kijken.",
+  noteSun:"Overdag is hij bleek, maar vaak nog wel te zien.",
+  noteLow:"Heel laag: alleen te zien met vrij zicht op de horizon.",
+  noteDark:"Nu te zien als het helder is.",
+  altLow:"minder dan 1° hoog",
   noteRiseDay:"Hij komt op bij daglicht en is het best te zien na zonsondergang.",
   cmpBtn:"◎ Wijs de maan aan", cmpTitle:"Wijs de maan aan",
   turnR:"Draai <b>{n}° naar rechts</b>", turnL:"Draai <b>{n}° naar links</b>", ahead:"<b>Recht voor je</b>",
@@ -623,9 +627,10 @@ function renderSky(t,age,lit){
   if(up){
     var alt=Math.max(0,Math.round(m.alt));
     setTxt("posBig",cap1(tr("posUp",{dir:dirName(m.az),h:heightName(m.alt)})));
-    lines.push(tr("altUp",{n:alt})+fistTxt(alt));
+    lines.push(m.alt<1?tr("altLow"):tr("altUp",{n:alt})+fistTxt(alt));
     if(set)lines.push(tr("sets",{t:when(set,t),dir:dirName(moonAt(set,pl).az)}));
-    note=lit<3?tr("noteNew"):sun.alt>H0?tr("noteSun"):tr("noteDark");
+    // what you can expect: new moon, too low, daylight, else visible
+    note=lit<3?tr("noteNew"):m.alt<5?tr("noteLow"):sun.alt>H0?tr("noteSun"):tr("noteDark");
   }else{
     setTxt("posBig",tr("below"));
     if(rise)lines.push(tr("rises",{t:when(rise,t),dir:dirName(riseAz)}));
