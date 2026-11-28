@@ -709,23 +709,28 @@ var offsetN=0, guideOpen=false;
 var offsetTouched=false, rsPrev=null;
 function currentOffset(){return offsetN;}
 // Fine-tune: the offset may get tenths (slider, -0.5 to +0.5 s around the whole second), so the green clock
-// flips together with the watch. The slider is always there; fineUsed = it was moved since the clock was seeded
-// (new watch, page load), and only then do measurements get fine:true and the offset shows tenths.
-var fineUsed=false;
+// flips together with the watch. The slider is always there. A measurement gets fine:true only when its offset
+// has tenths, or the running session already has a fine measurement (then a .0 is a real tenths reading too).
+function sessionFine(){
+  var w=activeWatch(),s=w&&WatchData.rateSession(w);
+  if(!s||s.ended||document.getElementById("newStartChk").checked)return false;  // next measurement starts a new session
+  return w.measurements.some(function(m){return m.fine&&m.t>=s.start;});
+}
+function isFine(){return !isWhole(offsetN)||sessionFine();}
 function isWhole(n){return Math.abs(n-Math.round(n))<1e-9;}
 function tenths(n){return Math.round(n*10)/10;}
 // fineV remembers the slider position, so +0.5 and -0.5 (the same phase) stay apart and + stops at +0.5;
 // if the offset was set elsewhere (new watch, reset) and no longer fits, it follows from the offset
 var fineV=0;
 function fineTenths(){if(!isWhole(tenths(offsetN-fineV/10)))fineV=Math.round((offsetN-Math.round(offsetN))*10);return fineV;}  // -5..5
-function setFine(v){fineUsed=true;var whole=tenths(offsetN-fineTenths()/10);fineV=Math.max(-5,Math.min(5,v));offsetN=tenths(whole+fineV/10);offsetTouched=true;rsPrev=null;renderMeter();}
+function setFine(v){var whole=tenths(offsetN-fineTenths()/10);fineV=Math.max(-5,Math.min(5,v));offsetN=tenths(whole+fineV/10);offsetTouched=true;rsPrev=null;renderMeter();}
 function renderFine(){
   var v=fineTenths();
   document.getElementById("fineSl").value=String(v);
   document.getElementById("fineVal").textContent=(v>0?"+":v<0?"\u2212":"\u00b1")+(Math.abs(v)/10).toFixed(1);
 }
 function seedOffset(){var w=activeWatch();
-  offsetTouched=false;rsPrev=null;fineUsed=false;fineV=0;
+  offsetTouched=false;rsPrev=null;fineV=0;
   if(w&&w.measurements.length){var last=w.measurements.slice().sort(function(a,b){return b.t-a.t;})[0];offsetN=Math.round(last.offset);}
   else offsetN=0;
 }
@@ -759,7 +764,7 @@ function renderMeter(){
   // first measurement of a watch, or after End session: always a new start, a reset makes no sense
   if(!s||s.ended){chk.checked=true;chk.disabled=true;rs.checked=false;rs.disabled=true;}
   else if(chk.disabled){chk.checked=false;chk.disabled=false;rs.disabled=false;}
-  document.getElementById("offVal").textContent=signSec(currentOffset(),fineUsed||!isWhole(offsetN));
+  document.getElementById("offVal").textContent=signSec(currentOffset(),isFine());
   renderFine();
   var note=document.getElementById("rsNote");
   note.hidden=!(rs.checked&&rsPrev!==null);
@@ -1304,7 +1309,8 @@ document.getElementById("rsHelp").onclick=function(ev){ev.preventDefault();toggl
 function unReset(){if(rsPrev!==null)offsetN=rsPrev;rsPrev=null;}
 document.getElementById("newStartChk").onchange=function(e){
   var rs=document.getElementById("restartChk");
-  if(e.target.checked&&rs.checked){rs.checked=false;unReset();renderMeter();}
+  if(e.target.checked&&rs.checked){rs.checked=false;unReset();}
+  renderMeter();  // a new start may change whether the offset shows tenths
 };
 document.getElementById("restartChk").onchange=function(e){
   if(e.target.checked){
@@ -1470,7 +1476,7 @@ document.getElementById("recordBtn").onclick=function(){
   var rs=document.getElementById("restartChk");
   if(chk.checked&&w.measurements.length)m.newStart=true; // the first measurement starts a session anyway
   else if(rs.checked)m.restart=true;
-  if(fineUsed)m.fine=true;
+  if(isFine())m.fine=true;
   w.measurements.push(m);
   document.getElementById("noteIn").value="";chk.checked=false;rs.checked=false;offsetTouched=false;rsPrev=null;
   save();renderAll();showNudge();flashRecorded();
