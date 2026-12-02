@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="/nav.js" defer></script>
-<script src="/watchdata.js?v=16"></script>
+<script src="/watchdata.js?v=17"></script>
 <script src="sample.js?v=7"></script>
 <script src="/standards.js?v=1"></script>
 <style>
@@ -104,6 +104,9 @@
   .kpi .v small{font-size:9pt;font-weight:400;color:var(--p-muted)}
   .kpi.main .v{color:var(--p-accent)}
   .kpi .v .nw{white-space:nowrap}
+  .sq{display:inline-block;width:8px;height:8px;border-radius:1.5px;margin-right:5px;vertical-align:0}
+  .ovworn{break-inside:avoid}
+  .ovworn .heat{width:100%;max-width:100%}
   .ovsp{display:block;font-size:8pt;color:var(--p-muted);white-space:nowrap}
   .kpi .sp{font-size:8.5pt;font-weight:600;color:var(--p-muted);margin-top:2px}
   .kpi .sp.ok,.sheet .ok{color:var(--p-ok)}
@@ -163,7 +166,7 @@
     .sheet{box-shadow:none;border-radius:0;margin:0;padding:0;max-width:none}
     .sheet + .sheet{break-before:page}
     .kpi,.chart,.sw,.stdt tr.own td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .dot,.tag,.heat{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .dot,.tag,.heat,.sq{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
 </head>
@@ -231,6 +234,7 @@ var I18N={
   bp:{full:"Full set",papers:"Papers only",box:"Box only",none:"Watch only"},yearsN:function(n){return n+" years";},
   types:{purchase:"Purchase",service:"Service",repair:"Repair",strap:"Strap / bracelet",event:"Event",sold:"Sold or gifted",note:"Note"},
   wornN:function(n){return n+(n===1?" day":" days");},lastWorn:"last worn",serialPfx:"Serial ",noneFilled:"none filled in",wornCol:"Worn",wornUnit:"days, 12 mo",
+  wornCal:"Worn, last 12 months",wornCalNote:"Colour = the watch with that colour in the table above. Light grey: nothing logged.",wornCalMulti:"A square in bands: more than one watch that day (white: four or more).",
   optStd:"Accuracy standards",f_spec:"Accuracy spec",specUnit:"vs own spec",ownSpec:"own spec",ownRange:"own range",ownName:"Own spec",ownSub:"from Details",
   within:function(l){return "✓ Within "+l;},outside:function(l){return "Outside "+l;},short:"short session",
   stdTitle:"How it compares",stdSub:function(r){return "latest session, "+r+" s/day";},stdStd:"Standard",stdRange:"Range",stdScale:"Scale",stdIn:"Within",
@@ -263,6 +267,7 @@ var I18N={
   bp:{full:"Compleet",papers:"Alleen papieren",box:"Alleen doos",none:"Alleen horloge"},yearsN:function(n){return n+" jaar";},
   types:{purchase:"Aankoop",service:"Onderhoud",repair:"Reparatie",strap:"Band",event:"Evenement",sold:"Verkocht of weggegeven",note:"Notitie"},
   wornN:function(n){return n+(n===1?" dag":" dagen");},lastWorn:"laatst gedragen",serialPfx:"Serienr. ",noneFilled:"nergens ingevuld",wornCol:"Gedragen",wornUnit:"dagen, 12 mnd",
+  wornCal:"Gedragen, afgelopen 12 maanden",wornCalNote:"Kleur = het horloge met die kleur in de tabel hierboven. Lichtgrijs: niets vastgelegd.",wornCalMulti:"Een vakje met banen: meer horloges op die dag (wit: vier of meer).",
   optStd:"Normen",f_spec:"Nauwkeurigheidsnorm",specUnit:"t.o.v. eigen norm",ownSpec:"eigen norm",ownRange:"eigen bereik",ownName:"Eigen norm",ownSub:"uit Gegevens",
   within:function(l){return "✓ Binnen "+l;},outside:function(l){return "Buiten "+l;},short:"korte sessie",
   stdTitle:"Vergelijking met normen",stdSub:function(r){return "laatste sessie, "+r+" s/dag";},stdStd:"Norm",stdRange:"Bereik",stdScale:"Schaal",stdIn:"Binnen",
@@ -495,7 +500,12 @@ function wornHeat(days,end){
     lastMon=m;
     for(var r=0;r<7;r++){
       var d=start+(col*7+r)*DAY;if(d>end)continue;
-      g+='<rect x="'+col*c+'" y="'+r*c+'" width="4" height="4" rx=".6" fill="'+(days[d]?"#b8532e":"#ecebef")+'"/>';
+      var v=days[d];
+      // an array of colours (overview): one watch fills the square, two or three share it in bands, four or more = white
+      if(Array.isArray(v)&&v.length>3)g+='<rect x="'+(col*c+.2)+'" y="'+(r*c+.2)+'" width="3.6" height="3.6" rx=".5" fill="#fff" stroke="#6b6872" stroke-width=".4"/>';
+      else if(Array.isArray(v)&&v.length>1)v.forEach(function(cl,k){var bw=4/v.length;
+        g+='<rect x="'+(col*c+k*bw).toFixed(2)+'" y="'+r*c+'" width="'+bw.toFixed(2)+'" height="4" fill="'+cl+'"/>';});
+      else g+='<rect x="'+col*c+'" y="'+r*c+'" width="4" height="4" rx=".6" fill="'+(Array.isArray(v)?v[0]:v?"#b8532e":"#ecebef")+'"/>';
     }
   }
   return '<svg class="heat" viewBox="0 0 '+(53*c)+' '+(7*c+7)+'" width="'+(53*c*1.6)+'" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">'+g+'</svg>';
@@ -619,10 +629,15 @@ function overview(list,info,isSample,opt){
   var showSpec=list.some(function(a){return infoOf(a.w).spec;});
   var all=[];list.forEach(function(a){if(a.t0!=null){all.push(a.t0,a.t1);}});
   var nMeas=list.reduce(function(x,a){return x+a.ms.length;},0);
-  var rows=list.map(function(a){
+  // worn calendar of the chosen watches, one colour per watch (same ranking as the Collection)
+  var cols=showWorn?WatchData.wearColors(list.map(function(a){return a.w;}),true):[],wday={},multi=false,wEnd=todayUTC();
+  list.forEach(function(a,i){if(!cols[i])return;var seen={};
+    (a.w.worn||[]).forEach(function(x){if(x.t<wEnd-364*DAY||x.t>wEnd||seen[x.t])return;seen[x.t]=1;(wday[x.t]=wday[x.t]||[]).push(cols[i]);});});
+  Object.keys(wday).forEach(function(d){if(wday[d].length>1)multi=true;});
+  var rows=list.map(function(a,ri){
     var tgL=a.tg[a.tg.length-1];
     var pu=lastOf(a.w,["purchase"]);
-    return '<tr><td><b>'+esc(a.w.name)+'</b>'+(isFormer(a.w)?'<span class="tag">'+esc(t("soldTag"))+'</span>':'')+(a.w._source?'<br><span class="dim" style="font-size:8pt">'+esc(a.w._source)+'</span>':'')+'</td><td class="num">'+a.ms.length+'</td><td class="num">'+a.sess.length+'</td>'
+    return '<tr><td>'+(cols[ri]?'<span class="sq" style="background:'+cols[ri]+'"></span>':'')+'<b>'+esc(a.w.name)+'</b>'+(isFormer(a.w)?'<span class="tag">'+esc(t("soldTag"))+'</span>':'')+(a.w._source?'<br><span class="dim" style="font-size:8pt">'+esc(a.w._source)+'</span>':'')+'</td><td class="num">'+a.ms.length+'</td><td class="num">'+a.sess.length+'</td>'
       +'<td style="white-space:nowrap">'+(a.t0!=null?esc(fShort(a.t0))+' – '+esc(fShort(a.t1)):t("none"))+'</td>'
       +'<td class="num"><b>'+sgn(a.current,2)+'</b>'+(showSpec&&infoOf(a.w).spec?'<span class="ovsp">'+verdictCell(a)+'</span>':'')+'</td>'
       +'<td class="num">'+(tgL?sgn(tgL.avg):t("none"))+'</td>'
@@ -643,6 +658,8 @@ function overview(list,info,isSample,opt){
     +'<table class="ovt"><thead><tr><th>'+t("watch")+'</th><th class="num">'+t("meas")+'</th><th class="num">'+t("sessShort")+'</th><th>'+t("period")+'</th><th class="num">'+t("rate")+'<small>'+t("perDay")+(showSpec?' · '+t("specUnit"):'')+'</small></th><th class="num">'+t("tgShort")+'<small>'+t("perDay")+'</small></th><th class="num">'+t("pr")+'</th>'
     +(showWorn?'<th class="num">'+t("wornCol")+'<small>'+t("wornUnit")+'</small></th>':'')
     +(showPrice?'<th class="num">'+t("price")+'</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'
+    +(Object.keys(wday).length?'<div class="ovworn"><h3>'+esc(t("wornCal"))+'</h3>'+wornHeat(wday,wEnd)
+      +'<p class="disc">'+esc(t("wornCalNote"))+(multi?' '+esc(t("wornCalMulti")):'')+'</p></div>':'')
     +'</section>';
 }
 

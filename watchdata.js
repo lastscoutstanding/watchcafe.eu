@@ -416,11 +416,27 @@ var WatchData=(function(){
     }).map(function(r){return r.w;});
   }
 
+  // one colour per watch for the rotation bar and the worn calendars: by rank in wearOrder, so the most worn
+  // watches always get distinct colours; watches past the palette share OTHER. Returns colours parallel to list
+  // (null = not worn in the last 12 months). paper: darker shades for the printed report.
+  var WEAR_PAL=["#e07b39","#4f8ff7","#3fbf6b","#d4af37","#a874f0","#2fb5b9","#f06292","#a0724a","#9bc53d","#7d8aa3"],
+      WEAR_PAPER=["#d2691e","#2f6fd6","#2a9d55","#b8901c","#8a4fd6","#1f9396","#d63e74","#8a5a33","#7aa526","#5f6c85"],
+      WEAR_OTHER="#5c5a63",WEAR_OTHER_PAPER="#a3a0a8";
+  function wearColors(list,paper,now){
+    var d=new Date(now||Date.now()),today=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()),from=today-364*DAY;
+    var pal=paper?WEAR_PAPER:WEAR_PAL,other=paper?WEAR_OTHER_PAPER:WEAR_OTHER,out=list.map(function(){return null;}),r=0;
+    wearOrder(list,now).forEach(function(w){
+      if(!(w.worn||[]).some(function(x){return x.t>=from&&x.t<=today;}))return;
+      out[list.indexOf(w)]=r<pal.length?pal[r]:other;r++;
+    });
+    return out;
+  }
+
   return {getDevice:getDevice,setDevice:setDevice,guessDevice:guessDevice,
     backupName:backupName,backupData:backupData,
     lastBackup:lastBackup,markBackedUp:markBackedUp,backupStatus:backupStatus,backupAge:backupAge,downloadBackup:downloadBackup,
     markDeleted:markDeleted,markWatchDeleted:markWatchDeleted,deletedAt:deletedAt,markRestored:markRestored,idTime:idTime,ensureIds:ensureIds,merge:merge,
     currentRate:currentRate,previousRate:previousRate,pieces:pieces,fitPieces:fitPieces,rateOf:rateOf,rateSession:rateSession,
     POS_ORDER:POS_ORDER,posColor:posColor,ratePoints:ratePoints,positionRates:positionRates,tgByPosition:tgByPosition,positionSummary:positionSummary,tgBySession:tgBySession,
-    wornCount:wornCount,wearOrder:wearOrder};
+    wornCount:wornCount,wearOrder:wearOrder,wearColors:wearColors,WEAR_OTHER:WEAR_OTHER,WEAR_OTHER_PAPER:WEAR_OTHER_PAPER};
 })();

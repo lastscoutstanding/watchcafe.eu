@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
 <script src="/nav.js" defer></script>
-<script src="/watchdata.js?v=16"></script>
+<script src="/watchdata.js?v=17"></script>
 <script src="/watchrate/sample.js?v=7"></script>
 <script src="/brands.js?v=2"></script>
 <script src="/standards.js?v=1"></script>
@@ -235,6 +235,8 @@
   .rotbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 10px}
   .rotbar span{display:block}
   .rleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+  .rot .heatwrap{margin-top:14px}
+  .rnote{font-size:12px;color:var(--muted);margin:6px 0 0}
   .rleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
   /* worn tab */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -420,6 +422,7 @@ var I18N={
   tabLog:"Logbook", tabWorn:"Worn",
   wearToday:"Wearing today", wearOn:function(d){return "Worn on "+d;}, wearHint:"Tap to log, tap again to undo", wearAsk:"Wearing today?", wearPill:function(n){return "Today: "+n;}, close:"Close",
   today:"Today", wornToday:"worn today", wornAgo:function(n){return n===1?"worn yesterday":"worn "+n+" d ago";},
+  multiDay:"A square in bands: more than one watch that day (white: four or more).",
   rotation:"Rotation, last 12 months", daysLogged:function(n){return n+(n===1?" day":" days")+" logged";},
   stDays:"days worn, last 12 months", stShare:"of the days you logged", stLast:"last worn", stStreak:"longest streak (days)",
   never:"never", wornEmpty:"Not logged yet. Tap this watch under \u201cWearing today\u201d in the collection overview.",
@@ -507,6 +510,7 @@ var I18N={
   tabLog:"Logboek", tabWorn:"Gedragen",
   wearToday:"Vandaag om", wearOn:function(d){return "Gedragen op "+d;}, wearHint:"Tik om vast te leggen, nog eens om ongedaan te maken", wearAsk:"Wat draag je vandaag?", wearPill:function(n){return "Vandaag: "+n;}, close:"Sluiten",
   today:"Vandaag", wornToday:"vandaag om", wornAgo:function(n){return n===1?"gisteren om":n+" d geleden om";},
+  multiDay:"Een vakje met banen: meer horloges op die dag (wit: vier of meer).",
   rotation:"Rotatie, afgelopen 12 maanden", daysLogged:function(n){return n+(n===1?" dag":" dagen")+" vastgelegd";},
   stDays:"dagen gedragen, afgelopen 12 maanden", stShare:"van de vastgelegde dagen", stLast:"laatst gedragen", stStreak:"langste reeks (dagen)",
   never:"nooit", wornEmpty:"Nog niets vastgelegd. Tik dit horloge aan bij \u201cVandaag om\u201d in het collectie-overzicht.",
@@ -828,19 +832,53 @@ function sortHTML(){
       return '<option value="'+k+'"'+(k===sk?' selected':'')+'>'+esc(t.sorts[k])+'</option>';}).join("")+'</select></label>';
 }
 
-// share of worn days per watch over the last 12 months
+// share of worn days per watch over the last 12 months, plus a calendar coloured by watch
+// (colours by rank in wearOrder, shared with the report; past the palette the watches share "Others")
 function rotationHTML(){
-  var t=T(),from=todayT()-364*DAY,rows=[],total=0;
-  state.watches.forEach(function(w,i){
-    var n=Object.keys(wornDays(w)).filter(function(d){return +d>=from;}).length;
-    if(n){rows.push({w:w,n:n,c:PALETTE[i%PALETTE.length]});total+=n;}
+  var t=T(),today=todayT(),from=today-364*DAY,ws=state.watches,cols=WatchData.wearColors(ws),rows=[],other=0,total=0,day={};
+  ws.forEach(function(w,i){
+    var n=0;Object.keys(wornDays(w)).forEach(function(d){if(+d>=from&&+d<=today){n++;(day[d]=day[d]||[]).push(i);}});
+    if(!n)return;total+=n;
+    if(cols[i]===WatchData.WEAR_OTHER)other+=n;else rows.push({name:ws[i].name,n:n,c:cols[i]});
   });
   if(!total)return "";
   rows.sort(function(a,b){return b.n-a.n;});
-  var logged={};state.watches.forEach(function(w){Object.keys(wornDays(w)).forEach(function(d){if(+d>=from)logged[d]=1;});});
-  return '<div class="rot"><p class="lab">'+esc(t.rotation)+' · '+esc(t.daysLogged(Object.keys(logged).length))+'</p>'
+  if(other)rows.push({name:t.others,n:other,c:WatchData.WEAR_OTHER});
+  var rank={};WatchData.wearOrder(ws).forEach(function(w,r){rank[ws.indexOf(w)]=r;});
+  var multi=false;
+  var heat=heatHTML(function(d){
+    var l=day[d];if(!l)return "";
+    l.sort(function(a,b){return rank[a]-rank[b];});
+    if(l.length>1)multi=true;
+    return {bg:dayFill(l.map(function(i){return cols[i];})),tip:l.map(function(i){return ws[i].name;}).join(" + ")};
+  });
+  return '<div class="rot"><p class="lab">'+esc(t.rotation)+' · '+esc(t.daysLogged(Object.keys(day).length))+'</p>'
     +'<div class="rotbar">'+rows.map(function(r){return '<span style="width:'+(r.n/total*100)+'%;background:'+r.c+'"></span>';}).join("")+'</div>'
-    +'<div class="rleg">'+rows.map(function(r){return '<span><i style="background:'+r.c+'"></i>'+esc(r.w.name)+' '+r.n+'</span>';}).join("")+'</div></div>';
+    +'<div class="rleg">'+rows.map(function(r){return '<span><i style="background:'+r.c+'"></i>'+esc(r.name)+' '+r.n+'</span>';}).join("")+'</div>'
+    +heat+(multi?'<p class="rnote">'+esc(t.multiDay)+'</p>':'')+'</div>';
+}
+// one day square for several watches: equal vertical bands up to three, a white square for four or more
+function dayFill(cs){
+  if(cs.length===1)return cs[0];
+  if(cs.length>3)return "#f2f0f5";
+  var st=100/cs.length;
+  return "linear-gradient(90deg,"+cs.map(function(c,k){return c+" "+(k*st).toFixed(2)+"% "+((k+1)*st).toFixed(2)+"%";}).join(",")+")";
+}
+// 53 columns of Monday..Sunday ending with the current week; cell(d) returns "", a class name, or {bg, tip}
+function heatHTML(cell){
+  var today=todayT(),dow=(new Date(today).getUTCDay()+6)%7,start=today-dow*DAY-52*7*DAY,cells="",mons="",lastMon=-1,lastLbl=-9;
+  for(var c=0;c<53;c++){
+    var colStart=start+c*7*DAY,m=new Date(colStart).getUTCMonth();
+    // label a column where a new month starts, unless the previous label is too close
+    var lbl=m!==lastMon&&c-lastLbl>=3&&c<51;if(lbl)lastLbl=c;
+    mons+='<span>'+(lbl?esc(new Date(colStart).toLocaleDateString(lang==="nl"?"nl-NL":"en-GB",{month:"short",timeZone:"UTC"})):"")+'</span>';
+    lastMon=m;
+    for(var r=0;r<7;r++){
+      var d=colStart+r*DAY,v=d>today?"x":cell(d),obj=v&&typeof v==="object";
+      cells+='<i'+(!obj&&v?' class="'+v+'"':'')+(obj?' style="background:'+v.bg+'"':'')+' title="'+esc(fmtDay(d)+(obj?" · "+v.tip:""))+'"></i>';
+    }
+  }
+  return '<div class="heatwrap"><div class="heat">'+cells+'</div><div class="hmon">'+mons+'</div></div>';
 }
 var showFormer=false,showNudge=false,wearDay=null; // wearDay: the day the chips apply to (null = today)
 var wearShow=null,wearTimer=null; // wearShow: panel open/closed by hand (null = open until today is logged)
@@ -892,6 +930,7 @@ function renderOverview(){
       +'<div class="wgrid" id="formerGrid"'+(showFormer?'':' hidden')+'>'+former.map(function(w){return card(w);}).join("")+'</div></div>':'')
     +(samples.length?'<div class="former"><button class="sm dash" id="clearSamples">'+esc(t.clearSamples(samples.length))+'</button></div>':'')
     +rotationHTML();
+  var hw=el.querySelector(".rot .heatwrap");if(hw)hw.scrollLeft=hw.scrollWidth; // narrow screen: start at the current week
   el.querySelectorAll("[data-wear]").forEach(function(b){
     b.onclick=function(){
       var day=wearDay||todayT(),first=day===todayT()&&!now.some(function(w){return wornOn(w,day);});
@@ -1111,25 +1150,12 @@ function renderWorn(w){
   var last=days[days.length-1],ago=Math.round((today-last)/DAY);
   var lastTxt=ago===0?t.today:ago===1?(lang==="nl"?"Gisteren":"Yesterday"):fmtDay(last);
   function stat(n,txt){return '<div class="stat"><div class="n">'+esc(n)+'</div><div class="t">'+esc(txt)+'</div></div>';}
-  // 53 columns of Monday..Sunday, ending with the current week
-  var dow=(new Date(today).getUTCDay()+6)%7,start=today-dow*DAY-52*7*DAY,cells="",mons="",lastMon=-1,lastLbl=-9;
-  for(var c=0;c<53;c++){
-    var colStart=start+c*7*DAY,m=new Date(colStart).getUTCMonth();
-    // label a column where a new month starts, unless the previous label is too close
-    var lbl=m!==lastMon&&c-lastLbl>=3&&c<51;if(lbl)lastLbl=c;
-    mons+='<span>'+(lbl?esc(new Date(colStart).toLocaleDateString(lang==="nl"?"nl-NL":"en-GB",{month:"short",timeZone:"UTC"})):"")+'</span>';
-    lastMon=m;
-    for(var r=0;r<7;r++){
-      var d=colStart+r*DAY;
-      cells+='<i class="'+(d>today?'x':mine[d]?'w':any[d]?'o':'')+'" title="'+esc(fmtDay(d))+'"></i>';
-    }
-  }
   el.innerHTML='<div class="stats">'
     +stat(inYear,t.stDays)
     +stat(logged?Math.round(inYear/logged*100)+"%":"—",t.stShare)
     +stat(lastTxt,t.stLast)
     +stat(streak,t.stStreak)+'</div>'
-    +'<div class="heatwrap"><div class="heat">'+cells+'</div><div class="hmon">'+mons+'</div></div>'
+    +heatHTML(function(d){return mine[d]?"w":any[d]?"o":"";})
     +'<div class="legend"><span><i style="background:var(--accent)"></i>'+esc(t.lgThis)+'</span>'
     +'<span><i style="background:color-mix(in srgb,var(--accent) 28%,#2a2a31)"></i>'+esc(t.lgOther)+'</span>'
     +'<span><i style="background:#2a2a31"></i>'+esc(t.lgNone)+'</span></div>';
