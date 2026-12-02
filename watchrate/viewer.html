@@ -346,8 +346,9 @@ function collectWatches(){
     const byKey=new Map();
     for(const f of FILES) for(const w of f.watches){
       const key=(w.id!=null?"id:"+w.id:"name:"+(w.name||"")).toLowerCase();
-      if(!byKey.has(key)) byKey.set(key,{id:w.id,name:w.name,sources:new Set(),measById:new Map(),tgById:new Map(),active:false,info:null,edited:-1});
+      if(!byKey.has(key)) byKey.set(key,{id:w.id,name:w.name,sources:new Set(),measById:new Map(),tgById:new Map(),active:false,info:null,edited:-1,sample:false});
       const agg=byKey.get(key); agg.sources.add(f.name);
+      if(WatchSample.isSample(w)) agg.sample=true;
       // details (own accuracy spec): the latest edit wins, as when merging on a device
       if(w.info&&(+w.edited||0)>agg.edited){agg.info=w.info;agg.edited=+w.edited||0;}
       if(f.activeWatch!=null && String(f.activeWatch)===String(w.id)) agg.active=true;
@@ -363,10 +364,10 @@ function collectWatches(){
         if(!agg.tgById.has(tk)) agg.tgById.set(tk,ns);
       });
     }
-    for(const a of byKey.values()) out.push({id:a.id,name:a.name,info:a.info,sources:[...a.sources],active:a.active,measurements:[...a.measById.values()],timegrapher:[...a.tgById.values()]});
+    for(const a of byKey.values()) out.push({id:a.id,name:a.name,info:a.info,sources:[...a.sources],active:a.active,sample:a.sample,measurements:[...a.measById.values()],timegrapher:[...a.tgById.values()]});
   } else {
     for(const f of FILES) for(const w of f.watches) out.push({
-      id:w.id,name:w.name,info:w.info||null,sources:[f.name],
+      id:w.id,name:w.name,info:w.info||null,sources:[f.name],sample:WatchSample.isSample(w),
       active:f.activeWatch!=null && String(f.activeWatch)===String(w.id),
       measurements:(w.measurements||[]).map(normMeas),
       timegrapher:(w.timegrapher||[]).map(normTG)
@@ -558,9 +559,11 @@ function rateChartSVG(w){
 }
 
 /* ---------- render ---------- */
-function ledHTML(r){
+// Easter egg: only the sample Speedmaster '69 shows +1.969 (moon landing);
+// a real watch near +2 s/day keeps the usual one decimal.
+function ledHTML(r,sample){
   if(r==null) return `<div class="ledwrap"><div class="led-label">${t().rate}</div><div class="led-none">${t().noRate}</div></div>`;
-  const moon=(r>0&&Math.abs(r-1.969)<0.02);
+  const moon=sample&&r>0&&Math.abs(r-1.969)<0.02;
   const mag=moon?"1.969":fmtMag(r), ghost=mag.replace(/\d/g,"8");
   return `<div class="ledwrap"><div class="led-label">${t().rate}</div>
     <div class="led"><span class="led-sign">${signOf(r)}</span>
@@ -593,7 +596,7 @@ function cardHTML(w,i){
         <div class="wmeta">${esc(String(w.id??"—"))} · ${t().meas(w.valid.length)}${src}</div></div>
       ${w.active?`<span class="actchip">${t().active}</span>`:""}
     </div>
-    <div class="ledrow">${ledHTML(r)}</div>
+    <div class="ledrow">${ledHTML(r,w.sample)}</div>
     ${sessionPickerHTML(w)}
     ${chartsHTML(w,i,legend)}
     ${posPanelHTML(w)}
