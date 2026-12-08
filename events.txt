@@ -9,10 +9,16 @@
 2026-11-08             | Munich Watch Fair          | Unterschleißheim (DE)   | https://www.messen.de/de/22130/muenchen/munich-watch-fair/info
 2026-11-15             | Rikketik                   | Houten (NL)             | https://rikketik.nl
 2026-12-06             | Munich Watch Fair          | Unterschleißheim (DE)   | https://www.messen.de/de/22130/muenchen/munich-watch-fair/info
+2026-12-10..2026-12-14 | Masters Expo (luxury fair) | Amsterdam (NL)          | https://mastersexpo.com/en
 2027-01-17             | Rikketik                   | Houten (NL)             | https://rikketik.nl
 2027-02-19..2027-02-22 | Inhorgenta (trade fair)    | Munich (DE)             | https://www.inhorgenta.com
 2027-04-05..2027-04-11 | Watches and Wonders        | Geneva (CH)             | https://www.watchesandwonders.com
 2027-04-08..2027-04-11 | Basilia (trade fair)       | Basel (CH)              | https://www.mch-group.com/en/media/news/2026/basilia-jewellery-watch-fair-dates-confirmed-for-first-edition-in-basel
 2027-04-18             | Rikketik                   | Houten (NL)             | https://rikketik.nl
+2027-05-23             | Antique Watch Market       | Glashütte (DE)          | https://www.uhrenmuseum-glashuette.com
+2027-06-08..2027-06-11 | EPHJ (trade fair)          | Geneva (CH)             | https://www.ephj.ch
 2027-06-20             | Rikketik                   | Houten (NL)             | https://rikketik.nl
+2027-08-27..2027-08-29 | Antique Watch & Clock Fair | Furtwangen (DE)         | https://www.antik-uhrenboerse.eu
+2027-09-25             | Watch & Clock Fair         | Recklinghausen (DE)
 2027-11-14             | Rikketik                   | Houten (NL)             | https://rikketik.nl
+ 
