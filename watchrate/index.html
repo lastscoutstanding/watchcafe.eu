@@ -1471,6 +1471,7 @@ document.getElementById("nUp").onclick=function(){offsetN=tenths(offsetN+1);offs
 document.getElementById("nDown").onclick=function(){offsetN=tenths(offsetN-1);offsetTouched=true;rsPrev=null;renderMeter();};
 document.getElementById("recordBtn").onclick=function(){
   var w=activeWatch();if(!w)return;
+  if(beepOn)setBeep(false);  // aligned and recorded: the beep has done its job
   var chk=document.getElementById("newStartChk");
   var m={id:uid(),t:Date.now(),offset:offsetN,position:document.getElementById("posSel").value,note:document.getElementById("noteIn").value.trim()};
   var rs=document.getElementById("restartChk");
