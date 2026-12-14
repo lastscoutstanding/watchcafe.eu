@@ -245,13 +245,18 @@
   .stat .n{font-size:24px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
   .stat .t{font-size:12px;color:var(--muted)}
   .heatwrap{overflow-x:auto;margin-top:16px;padding-bottom:4px}
-  .heat,.hmon{display:grid;grid-template-columns:repeat(53,11px);gap:3px}
+  .heat,.hmon{display:grid;gap:3px}
   .heat{grid-template-rows:repeat(7,11px);grid-auto-flow:column}
   .heat i{width:11px;height:11px;border-radius:2px;background:#2a2a31}
   .heat i.w{background:var(--accent)}
   .heat i.o{background:color-mix(in srgb,var(--accent) 28%,#2a2a31)}
   .heat i.x{background:transparent}
   .hmon{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
+  .hyr{font-size:12px;font-weight:600;color:var(--muted);margin:18px 0 -8px}
+  .per{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .per button{border-style:dashed;border-radius:999px;background:transparent;color:var(--muted);padding:4px 12px;font-size:12.5px}
+  .per button:hover{color:var(--ink);background:transparent}
+  .per button.on{border-style:solid;background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent)}
   .legend{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 
@@ -423,8 +428,9 @@ var I18N={
   wearToday:"Wearing today", wearOn:function(d){return "Worn on "+d;}, wearHint:"Tap to log, tap again to undo", wearAsk:"Wearing today?", wearPill:function(n){return "Today: "+n;}, close:"Close",
   today:"Today", wornToday:"worn today", wornAgo:function(n){return n===1?"worn yesterday":"worn "+n+" d ago";},
   multiDay:"A square in bands: more than one watch that day (white: four or more).",
-  rotation:"Rotation, last 12 months", daysLogged:function(n){return n+(n===1?" day":" days")+" logged";},
-  stDays:"days worn, last 12 months", stShare:"of the days you logged", stLast:"last worn", stStreak:"longest streak (days)",
+  rotation:function(p){return "Rotation, "+(p==="12"?"last 12 months":p==="all"?"all time":p);}, daysLogged:function(n){return n+(n===1?" day":" days")+" logged";},
+  per12:"Last 12 months", perAll:"All",
+  stDays:function(p){return p==="12"?"days worn, last 12 months":p==="all"?"days worn, all time":"days worn in "+p;}, stShare:"of the days you logged", stLast:"last worn", stStreak:"longest streak (days)",
   never:"never", wornEmpty:"Not logged yet. Tap this watch under \u201cWearing today\u201d in the collection overview.",
   lgThis:"this watch", lgOther:"another watch", lgNone:"nothing logged",
   types:{purchase:"Purchase",service:"Service",repair:"Repair",strap:"Strap / bracelet",event:"Event",sold:"Sold or gifted",note:"Note"},
@@ -511,8 +517,9 @@ var I18N={
   wearToday:"Vandaag om", wearOn:function(d){return "Gedragen op "+d;}, wearHint:"Tik om vast te leggen, nog eens om ongedaan te maken", wearAsk:"Wat draag je vandaag?", wearPill:function(n){return "Vandaag: "+n;}, close:"Sluiten",
   today:"Vandaag", wornToday:"vandaag om", wornAgo:function(n){return n===1?"gisteren om":n+" d geleden om";},
   multiDay:"Een vakje met banen: meer horloges op die dag (wit: vier of meer).",
-  rotation:"Rotatie, afgelopen 12 maanden", daysLogged:function(n){return n+(n===1?" dag":" dagen")+" vastgelegd";},
-  stDays:"dagen gedragen, afgelopen 12 maanden", stShare:"van de vastgelegde dagen", stLast:"laatst gedragen", stStreak:"langste reeks (dagen)",
+  rotation:function(p){return "Rotatie, "+(p==="12"?"afgelopen 12 maanden":p==="all"?"totaal":p);}, daysLogged:function(n){return n+(n===1?" dag":" dagen")+" vastgelegd";},
+  per12:"Afgelopen 12 maanden", perAll:"Alles",
+  stDays:function(p){return p==="12"?"dagen gedragen, afgelopen 12 maanden":p==="all"?"dagen gedragen, totaal":"dagen gedragen in "+p;}, stShare:"van de vastgelegde dagen", stLast:"laatst gedragen", stStreak:"langste reeks (dagen)",
   never:"nooit", wornEmpty:"Nog niets vastgelegd. Tik dit horloge aan bij \u201cVandaag om\u201d in het collectie-overzicht.",
   lgThis:"dit horloge", lgOther:"een ander horloge", lgNone:"niets vastgelegd",
   types:{purchase:"Aankoop",service:"Onderhoud",repair:"Reparatie",strap:"Band",event:"Evenement",sold:"Verkocht of weggegeven",note:"Notitie"},
@@ -832,29 +839,66 @@ function sortHTML(){
       return '<option value="'+k+'"'+(k===sk?' selected':'')+'>'+esc(t.sorts[k])+'</option>';}).join("")+'</select></label>';
 }
 
-// share of worn days per watch over the last 12 months, plus a calendar coloured by watch
+// period of the worn calendars: "12" (last 12 months, the default), a year such as "2025", or "all";
+// not remembered, so every page load starts at the last 12 months
+var rotPer="12",wornPer="12";
+// years with a worn day, newest first; dayMaps are objects keyed by day (ms)
+function wornYears(dayMaps){
+  var ys={};dayMaps.forEach(function(o){Object.keys(o).forEach(function(d){ys[new Date(+d).getUTCFullYear()]=1;});});
+  return Object.keys(ys).map(Number).sort(function(a,b){return b-a;});
+}
+function perRange(p){
+  var today=todayT();
+  if(p==="12")return {from:today-364*DAY,to:today};
+  if(p==="all")return {from:-Infinity,to:today};
+  return {from:Date.UTC(+p,0,1),to:Math.min(Date.UTC(+p,11,31),today)};
+}
+// a year without worn days (another watch, a day undone) falls back to the last 12 months
+function perFix(p,years){return p==="12"||p==="all"||years.indexOf(+p)>=0?p:"12";}
+// the pills, only when something lies outside the last 12 months or the days span more than one year
+function perHTML(p,years,first,attr){
+  if(years.length<2&&!(first<todayT()-364*DAY))return "";
+  var t=T(),opts=[["12",t.per12]].concat(years.map(function(y){return [String(y),String(y)];}),[["all",t.perAll]]);
+  return '<div class="per">'+opts.map(function(o){
+    return '<button '+attr+'="'+o[0]+'"'+(o[0]===p?' class="on"':'')+'>'+esc(o[1])+'</button>';}).join("")+'</div>';
+}
+// the calendar for a period: one grid, or for "all" one grid per year (newest first) with the year above it
+function perHeat(p,years,cell){
+  if(p==="12")return heatHTML(cell);
+  if(p!=="all")return heatHTML(cell,+p);
+  return years.map(function(y){return '<p class="hyr">'+y+'</p>'+heatHTML(cell,y);}).join("");
+}
+// on a narrow screen, scroll each calendar so its last day (today, or 31 Dec) is in view
+function heatScroll(root){
+  root.querySelectorAll(".heatwrap").forEach(function(hw){hw.scrollLeft=(+hw.dataset.end+1)*14-hw.clientWidth;});
+}
+// share of worn days per watch over the chosen period, plus a calendar coloured by watch
 // (colours by rank in wearOrder, shared with the report; past the palette the watches share "Others")
 function rotationHTML(){
-  var t=T(),today=todayT(),from=today-364*DAY,ws=state.watches,cols=WatchData.wearColors(ws),rows=[],other=0,total=0,day={};
+  var t=T(),ws=state.watches,cols=WatchData.wearColors(ws),rows=[],other=0,total=0,day={};
+  var maps=ws.map(wornDays),years=wornYears(maps),first=Infinity;
+  maps.forEach(function(o){Object.keys(o).forEach(function(d){if(+d<first)first=+d;});});
+  var p=perFix(rotPer,years),rg=perRange(p);
   ws.forEach(function(w,i){
-    var n=0;Object.keys(wornDays(w)).forEach(function(d){if(+d>=from&&+d<=today){n++;(day[d]=day[d]||[]).push(i);}});
+    var n=0;Object.keys(maps[i]).forEach(function(d){if(+d>=rg.from&&+d<=rg.to){n++;(day[d]=day[d]||[]).push(i);}});
     if(!n)return;total+=n;
     if(cols[i]===WatchData.WEAR_OTHER)other+=n;else rows.push({name:ws[i].name,n:n,c:cols[i]});
   });
-  if(!total)return "";
+  if(!years.length)return "";
   rows.sort(function(a,b){return b.n-a.n;});
   if(other)rows.push({name:t.others,n:other,c:WatchData.WEAR_OTHER});
   var rank={};WatchData.wearOrder(ws).forEach(function(w,r){rank[ws.indexOf(w)]=r;});
   var multi=false;
-  var heat=heatHTML(function(d){
+  var heat=perHeat(p,years,function(d){
     var l=day[d];if(!l)return "";
     l.sort(function(a,b){return rank[a]-rank[b];});
     if(l.length>1)multi=true;
     return {bg:dayFill(l.map(function(i){return cols[i];})),tip:l.map(function(i){return ws[i].name;}).join(" + ")};
   });
-  return '<div class="rot"><p class="lab">'+esc(t.rotation)+' · '+esc(t.daysLogged(Object.keys(day).length))+'</p>'
-    +'<div class="rotbar">'+rows.map(function(r){return '<span style="width:'+(r.n/total*100)+'%;background:'+r.c+'"></span>';}).join("")+'</div>'
-    +'<div class="rleg">'+rows.map(function(r){return '<span><i style="background:'+r.c+'"></i>'+esc(r.name)+' '+r.n+'</span>';}).join("")+'</div>'
+  return '<div class="rot"><p class="lab">'+esc(t.rotation(p))+' · '+esc(t.daysLogged(Object.keys(day).length))+'</p>'
+    +perHTML(p,years,first,"data-rper")
+    +(total?'<div class="rotbar">'+rows.map(function(r){return '<span style="width:'+(r.n/total*100)+'%;background:'+r.c+'"></span>';}).join("")+'</div>'
+    +'<div class="rleg">'+rows.map(function(r){return '<span><i style="background:'+r.c+'"></i>'+esc(r.name)+' '+r.n+'</span>';}).join("")+'</div>':'')
     +heat+(multi?'<p class="rnote">'+esc(t.multiDay)+'</p>':'')+'</div>';
 }
 // one day square for several watches: equal vertical bands up to three, a white square for four or more
@@ -864,21 +908,29 @@ function dayFill(cs){
   var st=100/cs.length;
   return "linear-gradient(90deg,"+cs.map(function(c,k){return c+" "+(k*st).toFixed(2)+"% "+((k+1)*st).toFixed(2)+"%";}).join(",")+")";
 }
-// 53 columns of Monday..Sunday ending with the current week; cell(d) returns "", a class name, or {bg, tip}
-function heatHTML(cell){
-  var today=todayT(),dow=(new Date(today).getUTCDay()+6)%7,start=today-dow*DAY-52*7*DAY,cells="",mons="",lastMon=-1,lastLbl=-9;
-  for(var c=0;c<53;c++){
-    var colStart=start+c*7*DAY,m=new Date(colStart).getUTCMonth();
+// columns of Monday..Sunday: without a year the 53 weeks ending with the current week, with a year
+// 1 Jan to 31 Dec of that year (53 or 54 columns); cell(d) returns "", a class name, or {bg, tip}
+function heatHTML(cell,year){
+  var today=todayT(),lo,hi,start,n;
+  if(year){lo=Date.UTC(year,0,1);hi=Date.UTC(year,11,31);}
+  else{hi=today;lo=today-((new Date(today).getUTCDay()+6)%7)*DAY-52*7*DAY;}
+  start=lo-((new Date(lo).getUTCDay()+6)%7)*DAY;
+  n=Math.floor((hi-start)/(7*DAY))+1;
+  var end=Math.floor((Math.min(hi,today)-start)/(7*DAY)),cells="",mons="",lastMon=-1,lastLbl=-9;
+  for(var c=0;c<n;c++){
+    var colStart=start+c*7*DAY,first=Math.max(colStart,lo),m=new Date(first).getUTCMonth();
     // label a column where a new month starts, unless the previous label is too close
-    var lbl=m!==lastMon&&c-lastLbl>=3&&c<51;if(lbl)lastLbl=c;
-    mons+='<span>'+(lbl?esc(new Date(colStart).toLocaleDateString(lang==="nl"?"nl-NL":"en-GB",{month:"short",timeZone:"UTC"})):"")+'</span>';
+    var lbl=m!==lastMon&&c-lastLbl>=3&&c<n-2;if(lbl)lastLbl=c;
+    mons+='<span>'+(lbl?esc(new Date(first).toLocaleDateString(lang==="nl"?"nl-NL":"en-GB",{month:"short",timeZone:"UTC"})):"")+'</span>';
     lastMon=m;
     for(var r=0;r<7;r++){
-      var d=colStart+r*DAY,v=d>today?"x":cell(d),obj=v&&typeof v==="object";
-      cells+='<i'+(!obj&&v?' class="'+v+'"':'')+(obj?' style="background:'+v.bg+'"':'')+' title="'+esc(fmtDay(d)+(obj?" · "+v.tip:""))+'"></i>';
+      var d=colStart+r*DAY,v=d<lo||d>hi||d>today?"x":cell(d),obj=v&&typeof v==="object";
+      cells+='<i'+(!obj&&v?' class="'+v+'"':'')+(obj?' style="background:'+v.bg+'"':'')
+        +(v==="x"?'':' title="'+esc(fmtDay(d)+(obj?" · "+v.tip:""))+'"')+'></i>';
     }
   }
-  return '<div class="heatwrap"><div class="heat">'+cells+'</div><div class="hmon">'+mons+'</div></div>';
+  var gc=' style="grid-template-columns:repeat('+n+',11px)"';
+  return '<div class="heatwrap" data-end="'+Math.max(end,0)+'"><div class="heat"'+gc+'>'+cells+'</div><div class="hmon"'+gc+'>'+mons+'</div></div>';
 }
 var showFormer=false,showNudge=false,wearDay=null; // wearDay: the day the chips apply to (null = today)
 var wearShow=null,wearTimer=null; // wearShow: panel open/closed by hand (null = open until today is logged)
@@ -930,7 +982,8 @@ function renderOverview(){
       +'<div class="wgrid" id="formerGrid"'+(showFormer?'':' hidden')+'>'+former.map(function(w){return card(w);}).join("")+'</div></div>':'')
     +(samples.length?'<div class="former"><button class="sm dash" id="clearSamples">'+esc(t.clearSamples(samples.length))+'</button></div>':'')
     +rotationHTML();
-  var hw=el.querySelector(".rot .heatwrap");if(hw)hw.scrollLeft=hw.scrollWidth; // narrow screen: start at the current week
+  var rot=el.querySelector(".rot");if(rot)heatScroll(rot);
+  el.querySelectorAll("[data-rper]").forEach(function(b){b.onclick=function(){rotPer=b.dataset.rper;renderOverview();};});
   el.querySelectorAll("[data-wear]").forEach(function(b){
     b.onclick=function(){
       var day=wearDay||todayT(),first=day===todayT()&&!now.some(function(w){return wornOn(w,day);});
@@ -1136,31 +1189,33 @@ function renderDet(w){
   document.getElementById("editBtn").onclick=function(){editing=true;disarm();render();};
   document.getElementById("delBtn").onclick=function(){deleteWatch(w,this);};
 }
-/* ===== worn tab: stats and a year of days, one square per day (weeks start on Monday) ===== */
+/* ===== worn tab: stats and a calendar for the chosen period, one square per day (weeks start on Monday) ===== */
 function renderWorn(w){
-  var t=T(),el=document.getElementById("paneWorn"),today=todayT(),from=today-364*DAY;
+  var t=T(),el=document.getElementById("paneWorn"),today=todayT();
   var mine=wornDays(w),any={};
   state.watches.forEach(function(x){Object.keys(wornDays(x)).forEach(function(d){any[d]=1;});});
-  var days=Object.keys(mine).map(Number).sort(function(a,b){return a-b;});
-  if(!days.length){el.innerHTML='<p class="empty">'+esc(t.wornEmpty)+'</p>';return;}
-  var inYear=days.filter(function(d){return d>=from;}).length;
-  var logged=Object.keys(any).filter(function(d){return +d>=from;}).length;
+  var all=Object.keys(mine).map(Number).sort(function(a,b){return a-b;});
+  if(!all.length){el.innerHTML='<p class="empty">'+esc(t.wornEmpty)+'</p>';return;}
+  var years=wornYears([mine]),p=perFix(wornPer,years),rg=perRange(p);
+  var days=all.filter(function(d){return d>=rg.from&&d<=rg.to;});
+  var logged=Object.keys(any).filter(function(d){return +d>=rg.from&&+d<=rg.to;}).length;
   var streak=0,run=0,prev=null;
   days.forEach(function(d){run=prev!==null&&d-prev===DAY?run+1:1;streak=Math.max(streak,run);prev=d;});
-  var last=days[days.length-1],ago=Math.round((today-last)/DAY);
+  var last=all[all.length-1],ago=Math.round((today-last)/DAY);
   var lastTxt=ago===0?t.today:ago===1?(lang==="nl"?"Gisteren":"Yesterday"):fmtDay(last);
   function stat(n,txt){return '<div class="stat"><div class="n">'+esc(n)+'</div><div class="t">'+esc(txt)+'</div></div>';}
-  el.innerHTML='<div class="stats">'
-    +stat(inYear,t.stDays)
-    +stat(logged?Math.round(inYear/logged*100)+"%":"—",t.stShare)
+  el.innerHTML=perHTML(p,years,all[0],"data-wper")
+    +'<div class="stats">'
+    +stat(days.length,t.stDays(p))
+    +stat(logged?Math.round(days.length/logged*100)+"%":"—",t.stShare)
     +stat(lastTxt,t.stLast)
     +stat(streak,t.stStreak)+'</div>'
-    +heatHTML(function(d){return mine[d]?"w":any[d]?"o":"";})
+    +perHeat(p,years,function(d){return mine[d]?"w":any[d]?"o":"";})
     +'<div class="legend"><span><i style="background:var(--accent)"></i>'+esc(t.lgThis)+'</span>'
     +'<span><i style="background:color-mix(in srgb,var(--accent) 28%,#2a2a31)"></i>'+esc(t.lgOther)+'</span>'
     +'<span><i style="background:#2a2a31"></i>'+esc(t.lgNone)+'</span></div>';
-  // on a narrow screen, start at the current week
-  var hw=el.querySelector(".heatwrap");hw.scrollLeft=hw.scrollWidth;
+  heatScroll(el);
+  el.querySelectorAll("[data-wper]").forEach(function(b){b.onclick=function(){wornPer=b.dataset.wper;renderWorn(w);};});
 }
 
 /* ===== logbook tab ===== */
