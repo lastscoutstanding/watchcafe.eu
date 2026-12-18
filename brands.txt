@@ -62,7 +62,7 @@ Movado | | wide | M
 Mühle-Glashütte | Muhle Glashutte; Mühle | roman | M
 Nivada Grenchen | Nivada | grotesk | N
 Nomos Glashütte | Nomos | wide | N
-Omega | | wide | Ω
+Omega | | roman | Ω
 Orient | Orient Star | grotesk | O
 Oris | | wide | O
 Panerai | Officine Panerai | grotesk | P
