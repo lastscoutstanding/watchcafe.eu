@@ -4,6 +4,9 @@
    Taal: de cogwheel beheert de gedeelde sleutel 'siouxWatchRateMeterLang'.
    Pagina's kunnen luisteren naar window-event 'swclang' (e.detail = 'en'|'nl'). */
 (function(){
+  // Visitor count: GoatCounter pixel (no cookies, no script), live site only.
+  // Delete this line to stop counting (and revert the text on /privacy/).
+  if(location.hostname==="watchcafe.eu")new Image().src="https://watchcafe.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random();
   var PAGES = [
     { title: "Home",          url: "/" },
     { title: "Collection",    url: "/collection/" },

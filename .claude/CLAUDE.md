@@ -16,7 +16,9 @@ Stand: 1 oktober 2026, overgenomen uit de claude.ai-chat "Watch Rate Meter".
 
 ## Architectuur
 
-Dependency-free vanilla HTML/CSS/JS. Geen backend, cookies of analytics; alle data in localStorage van de bezoeker. UI standaard Engels met NL-toggle.
+Dependency-free vanilla HTML/CSS/JS. Geen backend of cookies; alle data in localStorage van de bezoeker. UI standaard Engels met NL-toggle.
+
+Bezoekersteller: GoatCounter (gratis, account van Bas, dashboard `watchcafe.goatcounter.com`), sinds 18 december 2026. Eén regel bovenin `nav.js`: een onzichtbaar plaatje (`new Image()` naar `/count?p=<pad>&r=<referrer>`), geen script van GoatCounter, geen cookies. Alleen op `location.hostname === "watchcafe.eu"`, dus lokaal testen telt niet. Telt het pad, niet de hash (tabs zoals `#gmt` tellen als dezelfde pagina). Adblockers blokkeren hem vaak: aantallen zijn een ondergrens. Stoppen = die regel weghalen én de teksten `how1`, `honest1` en `checkTip` op `/privacy/` (EN en NL) terugzetten; `honest1` staat via `innerHTML` (link naar GoatCounter).
 
 | Pad | Rol |
 | --- | --- |
@@ -36,7 +38,7 @@ Dependency-free vanilla HTML/CSS/JS. Geen backend, cookies of analytics; alle da
 | `guide/index.html` + `glossary.txt` | Guide met twee tabs: handleiding per tool en woordenlijst EN/NL (`#glossary`; `#glossary/<term>` vult de zoekbalk, zoals de link "How the rate is calculated" in de Rate Meter-uitleg naar `#glossary/regression`). Losse termen in de handleiding (offset, kaliber, positie, "één lijn", amplitude, slagfout, "volledig opgewonden", servicebeurt) linken als `a.gl` (gestippelde onderstreping) naar een zoekterm die een klein cluster begrippen toont; de zoekopdracht doorzoekt namen en definities in beide talen, dus geen te algemene woorden als "rate" |
 | `glossary/index.html` | Alleen doorverwijzing naar `/guide/#glossary` (oude bladwijzers) |
 | `flyer/index.html` + `watchcafe-flyer.pdf` | A4-flyer (Engels, `noindex`, niet in het menu): tools voorop, QR naar watchcafe.eu, Sioux Watch Café alleen in de voetregel. Licht papier met donker kopblok in Watch Café-oranje; PDF gemaakt met headless Chromium (`page.pdf`, `printBackground`). LED in het kopblok toont een realistische gang "+4.2 ±0.6 s/day", bewust niet de +1.969 van de Speedmaster-grap: wie die niet kent, leest er een belofte van nauwkeurigheid in |
-| `privacy/index.html` | Privacy, inspecteert live cookies/localStorage |
+| `privacy/index.html` | Privacy, inspecteert live cookies/localStorage; noemt de GoatCounter-teller |
 | `cafe/index.html` + `meetings.txt`, `meetings.js`, `events.txt`, `events.js`, `cafe-log.txt` | Café-pagina |
 | `nav.js` | Gedeelde menubalk, taal-toggle, thema-keuze, verborgen Tools-sectie |
 | `watchdata.js` | Gedeeld: apparaatnaam, back-upnaam, verwijder-tombstones, samenvoegen, `currentRate(w)`, `wearOrder` (keuzelijsten), gangberekening `rateOf`/`pieces`/`fitPieces`, positiekleuren `posColor`, gangpunten `ratePoints`, gang per positie `positionRates`/`tgByPosition`/`positionSummary` (Rate Meter, Power Reserve, Collection, rapport, Viewer) |
