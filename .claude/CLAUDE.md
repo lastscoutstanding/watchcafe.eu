@@ -18,7 +18,7 @@ Stand: 1 oktober 2026, overgenomen uit de claude.ai-chat "Watch Rate Meter".
 
 Dependency-free vanilla HTML/CSS/JS. Geen backend of cookies; alle data in localStorage van de bezoeker. UI standaard Engels met NL-toggle.
 
-Bezoekersteller: GoatCounter (gratis, account van Bas, dashboard `watchcafe.goatcounter.com`), sinds 18 december 2026. Eén regel bovenin `nav.js`: een onzichtbaar plaatje (`new Image()` naar `/count?p=<pad>&r=<referrer>`), geen script van GoatCounter, geen cookies. Alleen op `location.hostname === "watchcafe.eu"`, dus lokaal testen telt niet. Telt het pad, niet de hash (tabs zoals `#gmt` tellen als dezelfde pagina). Adblockers blokkeren hem vaak: aantallen zijn een ondergrens. Stoppen = die regel weghalen én de teksten `how1`, `honest1` en `checkTip` op `/privacy/` (EN en NL) terugzetten; `honest1` staat via `innerHTML` (link naar GoatCounter).
+Bezoekersteller: GoatCounter (gratis, account van Bas, dashboard `watchcafe.goatcounter.com`), sinds 18 december 2026. Eén regel bovenin `nav.js`: een onzichtbaar plaatje (`new Image()` naar `/count?p=<pad>&r=<referrer>`), geen script van GoatCounter, geen cookies. Alleen op `location.hostname === "watchcafe.eu"`, dus lokaal testen telt niet. Telt het pad, niet de hash (tabs zoals `#gmt` tellen als dezelfde pagina). Eigen bezoeken uitsluiten: "Count my visits" in de verborgen Tools-sectie uitzetten, per apparaat en browser (`siouxWatchNoCount`); gekozen boven "Ignore IPs" bij GoatCounter, omdat Bas de site vooral op zijn telefoon gebruikt en mobiele IP-adressen wisselen en gedeeld worden. Adblockers blokkeren hem vaak: aantallen zijn een ondergrens. Stoppen = die regel weghalen (het Tools-item mag dan ook weg) én de teksten `how1`, `honest1` en `checkTip` op `/privacy/` (EN en NL) terugzetten; `honest1` staat via `innerHTML` (link naar GoatCounter).
 
 | Pad | Rol |
 | --- | --- |
@@ -61,6 +61,7 @@ localStorage-keys (gedeeld over de hele site, altijd uitlezen, nooit hardcoden):
 - `siouxWatchMoonType`: `"prec"` als in Moon Phase het type Precision is gekozen (per apparaat; standaard Standard).
 - `siouxWatchGmt`: keuzes op de GMT-tab `{ home, loc, third, type, watch }` (tijdzonenamen, `type` = `flyer`/`caller`, `watch` = id of leeg; per apparaat).
 - `siouxWatchHidePrices`: `"1"` als het oogje in de Collection aan staat (prijzen, kosten en serienummers verborgen; per apparaat).
+- `siouxWatchNoCount`: `"1"` als "Count my visits" (verborgen Tools-sectie) uit staat: dan haalt `nav.js` het GoatCounter-plaatje niet op (per browser).
 - `siouxWatchWearClosed`: dag (00:00 UTC, ms) waarop het blok "Wearing today" met de hand is gesloten; alleen die dag geldig.
 
 Backup-JSON = de volledige opgeslagen data plus stempel (`WatchData.backupData`): `{ version, activeWatch, watches: [...], deleted?, restored?, exportedFrom? }`.
@@ -94,7 +95,7 @@ Backup-JSON = de volledige opgeslagen data plus stempel (`WatchData.backupData`)
 - Site is tool-gericht; café-inhoud staat onder `/cafe/`.
 - Merknaam buiten de café-pagina is `watchcafe.eu` (menubalk, paginatitels, footers, rapport); tool-ondertitels zonder achtervoegsel. "Sioux" alleen op `/cafe/` en in de regel onder de homepage-tegels, met uitleg ("a monthly meetup of watch fans at Dutch tech company Sioux"): buiten Sioux zegt de naam niemand iets en het is ook de naam van inheemse Amerikaanse volken.
 - Menuvolgorde: Home, Collection, Rate Meter, Power Reserve, Complications, Guide, Watch Café (café bewust achteraan). Glossary is een tab van de Guide, om het menu kort te houden.
-- Verborgen sectie "Tools" onderaan het tandwielmenu (`TOOLS` in `nav.js`, één regel per tool, alleen Engels): verschijnt alleen bij rechtsklik/ctrl-klik op het tandwiel (`contextmenu`, ook lang drukken op Android) of lang drukken (500 ms, eigen touch-timer, want iOS kent geen `contextmenu`). Een gewone klik opent het menu zonder Tools; niets in localStorage. Nu "Brand marks" en "Add samples". Easter egg voor hulppagina's die niet in de menubalk horen.
+- Verborgen sectie "Tools" onderaan het tandwielmenu (`TOOLS` in `nav.js`, één regel per tool, alleen Engels): verschijnt alleen bij rechtsklik/ctrl-klik op het tandwiel (`contextmenu`, ook lang drukken op Android) of lang drukken (500 ms, eigen touch-timer, want iOS kent geen `contextmenu`). Een gewone klik opent het menu zonder Tools; niets in localStorage. Nu "Brand marks", "Add samples" en de schakelaar "Count my visits" (vinkje = telt mee; een klik laat het menu open, zodat je de nieuwe stand ziet). Easter egg voor hulppagina's die niet in de menubalk horen.
 - Homepage-tegels: Collection, Rate Meter, Power Reserve, Guide.
 - Eén kolom op de breedte van de menubalk (980 px): klokpaneel vult de breedte, wereldklok op één rij van negen (3×3 onder 940 px), vier tegels naast elkaar (2×2 onder 860 px, onder elkaar onder 520 px).
 - Tegeliconen zijn inline SVG-lijniconen in `currentColor` (accentkleur), geen emoji.

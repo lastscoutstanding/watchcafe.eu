@@ -4,9 +4,10 @@
    Taal: de cogwheel beheert de gedeelde sleutel 'siouxWatchRateMeterLang'.
    Pagina's kunnen luisteren naar window-event 'swclang' (e.detail = 'en'|'nl'). */
 (function(){
-  // Visitor count: GoatCounter pixel (no cookies, no script), live site only.
+  // Visitor count: GoatCounter pixel (no cookies, no script), live site only,
+  // skipped on devices where "Count my visits" (hidden Tools) is switched off.
   // Delete this line to stop counting (and revert the text on /privacy/).
-  if(location.hostname==="watchcafe.eu")new Image().src="https://watchcafe.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random();
+  if(location.hostname==="watchcafe.eu"&&!noCount())new Image().src="https://watchcafe.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random();
   var PAGES = [
     { title: "Home",          url: "/" },
     { title: "Collection",    url: "/collection/" },
@@ -22,6 +23,8 @@
     { title: "Brand marks",   url: "/collection/brands.html" },
     { title: "Add samples",   url: "/collection/?samples" }
   ];
+  var NOCOUNT = "siouxWatchNoCount";
+  function noCount(){ try{ return localStorage.getItem(NOCOUNT) === "1"; }catch(e){ return false; } }
   var LANGS = [ ["en","English"], ["nl","Nederlands"] ];
   var LKEY = "siouxWatchRateMeterLang";
   function getLang(){ try{ return localStorage.getItem(LKEY) || "en"; }catch(e){ return "en"; } }
@@ -116,7 +119,8 @@
     +   '<button class="swc-gearbtn" aria-label="Settings" aria-expanded="false">\u2699</button>'
     +   '<div class="swc-menu"><div class="lbl">Language</div>' + langBtns
     +     '<div class="mdiv"></div><div class="lbl">Theme</div>' + themeBtns
-    +     '<div class="swc-tsec"><div class="mdiv"></div><div class="lbl">Tools</div>' + toolLinks + '</div></div>'
+    +     '<div class="swc-tsec"><div class="mdiv"></div><div class="lbl">Tools</div>' + toolLinks
+    +       '<button data-count><span>Count my visits</span><span class="ck">\u2713</span></button></div></div>'
     + '</div></div>'
     + '</div>';
   var spacer = document.createElement('div');
@@ -145,7 +149,16 @@
       b.classList.toggle('sel', b.getAttribute('data-theme-opt') === cur);
     });
   }
-  markLang(); markTheme();
+  var countBtn = nav.querySelector('.swc-menu button[data-count]');
+  function markCount(){ countBtn.classList.toggle('sel', !noCount()); }
+  countBtn.addEventListener('click', function(){
+    try{
+      if(noCount()) localStorage.removeItem(NOCOUNT);
+      else localStorage.setItem(NOCOUNT, "1");
+    }catch(e){}
+    markCount(); // menu stays open, so the tick shows the new state
+  });
+  markLang(); markTheme(); markCount();
   function openGear(tools){
     gearmenu.classList.add('open');
     gearmenu.classList.toggle('tools', !!tools);
