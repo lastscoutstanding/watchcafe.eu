@@ -288,7 +288,7 @@ Watch Café (standaard, `#d96a41`), Day-Date (`#d4af52`, verving Pepsi), Snowfla
 ## Open punten
 
 - [x] Complications: sectie in de Guide (tussen Power Reserve en Backup Viewer, maan-icoon) en woordenlijst (GMT, Flyer GMT, Caller GMT; Bezel noemt de 24-uursrand).
-- [ ] Flyer (`flyer/index.html` + PDF) noemt nog "Moon Phase"; bijwerken naar Complications/GMT.
+- [x] Flyer: tegel "Moon Phase" vervangen door "Complications" (GMT + maanstand, maan-icoon), PDF opnieuw gemaakt.
 - [ ] Moon phase: "Point me to the moon" op een echte iPhone en Android testen (toestemming, richting, hellen van de pijl en het teken van `beta`, liggend scherm).
 - [ ] GMT: kroonstand en datuminstelling bij callers en draairichting van de rand op echte horloges controleren.
 
