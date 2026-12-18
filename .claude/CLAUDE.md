@@ -35,7 +35,7 @@ Dependency-free vanilla HTML/CSS/JS. Geen backend, cookies of analytics; alle da
 | `_tools/mkmap.py` | Maakt `complications/worldmap.js` uit Natural Earth 110m (`_` = niet gepubliceerd) |
 | `guide/index.html` + `glossary.txt` | Guide met twee tabs: handleiding per tool en woordenlijst EN/NL (`#glossary`; `#glossary/<term>` vult de zoekbalk, zoals de link "How the rate is calculated" in de Rate Meter-uitleg naar `#glossary/regression`). Losse termen in de handleiding (offset, kaliber, positie, "één lijn", amplitude, slagfout, "volledig opgewonden", servicebeurt) linken als `a.gl` (gestippelde onderstreping) naar een zoekterm die een klein cluster begrippen toont; de zoekopdracht doorzoekt namen en definities in beide talen, dus geen te algemene woorden als "rate" |
 | `glossary/index.html` | Alleen doorverwijzing naar `/guide/#glossary` (oude bladwijzers) |
-| `flyer/index.html` + `watchcafe-flyer.pdf` | A4-flyer (Engels, `noindex`, niet in het menu): tools voorop, QR naar watchcafe.eu, Sioux Watch Café alleen in de voetregel. Licht papier met donker kopblok in Watch Café-oranje; PDF gemaakt met headless Chromium (`page.pdf`, `printBackground`) |
+| `flyer/index.html` + `watchcafe-flyer.pdf` | A4-flyer (Engels, `noindex`, niet in het menu): tools voorop, QR naar watchcafe.eu, Sioux Watch Café alleen in de voetregel. Licht papier met donker kopblok in Watch Café-oranje; PDF gemaakt met headless Chromium (`page.pdf`, `printBackground`). LED in het kopblok toont een realistische gang "+4.2 ±0.6 s/day", bewust niet de +1.969 van de Speedmaster-grap: wie die niet kent, leest er een belofte van nauwkeurigheid in |
 | `privacy/index.html` | Privacy, inspecteert live cookies/localStorage |
 | `cafe/index.html` + `meetings.txt`, `meetings.js`, `events.txt`, `events.js`, `cafe-log.txt` | Café-pagina |
 | `nav.js` | Gedeelde menubalk, taal-toggle, thema-keuze, verborgen Tools-sectie |
@@ -288,7 +288,7 @@ Watch Café (standaard, `#d96a41`), Day-Date (`#d4af52`, verving Pepsi), Snowfla
 ## Open punten
 
 - [x] Complications: sectie in de Guide (tussen Power Reserve en Backup Viewer, maan-icoon) en woordenlijst (GMT, Flyer GMT, Caller GMT; Bezel noemt de 24-uursrand).
-- [ ] Flyer (`flyer/index.html` + PDF) noemt nog "Moon Phase"; bijwerken naar Complications/GMT.
+- [x] Flyer: tegel "Moon Phase" vervangen door "Complications" (GMT + maanstand, maan-icoon), PDF opnieuw gemaakt.
 - [ ] Moon phase: "Point me to the moon" op een echte iPhone en Android testen (toestemming, richting, hellen van de pijl en het teken van `beta`, liggend scherm).
 - [ ] GMT: kroonstand en datuminstelling bij callers en draairichting van de rand op echte horloges controleren.
 

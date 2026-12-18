@@ -33,7 +33,8 @@
   .led svg{height:16mm;display:block}
   .led .seg{fill:#ff1b1b;filter:drop-shadow(0 0 1.2mm rgba(255,59,59,.75))}
   .led .off{fill:#ff1b1b;opacity:.1}
-  .led span{font:700 12pt "JetBrains Mono",Consolas,monospace;color:#ff5a4d;padding-bottom:1mm}
+  .led span{font:700 12pt "JetBrains Mono",Consolas,monospace;color:#ff5a4d;padding-bottom:1mm;display:flex;flex-direction:column;gap:1mm}
+  .led small{font-size:10pt;color:#a3463f}
   .panel p{margin:0;font-size:11pt;line-height:1.45;color:#a09da6;max-width:80mm}
   .panel p strong{color:#e9e7e2;font-weight:600}
 
@@ -77,7 +78,7 @@
     <h1>How accurate is <em>your</em> watch, really?</h1>
     <p class="lead">Free browser tools to measure and track your mechanical watches. No app, no account, no timegrapher needed. Just your phone and a few minutes a day.</p>
     <div class="panel">
-      <div class="led"><svg id="led" aria-label="+1.969"></svg><span>s/day</span></div>
+      <div class="led"><svg id="led" aria-label="+4.2"></svg><span><small>±0.6</small>s/day</span></div>
       <p><strong>Seconds per day, fast or slow.</strong> Compare your watch with an exact reference clock for a few days and see its rate, with charts and a margin of error.</p>
     </div>
   </section>
@@ -98,7 +99,7 @@
     </div>
     <div class="tool">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 3.5a6.5 6.5 0 0 0 10 11z"/></svg>
-      <div><h3>Moon Phase</h3><p>Set your moonphase complication right: how many presses, with the real new and full moons.</p></div>
+      <div><h3>Complications</h3><p>Set your GMT for a trip on a live world map, and your moon phase with the real new and full moons.</p></div>
     </div>
   </div>
 
@@ -128,7 +129,7 @@
     var hz=function(y){return "M"+(x+t/2+g)+" "+y+"l"+t/2+" "+(-t/2)+"h"+(W-2*t-2*g)+"l"+t/2+" "+t/2+"l"+(-t/2)+" "+t/2+"h"+(-(W-2*t-2*g))+"z";};
     var vt=function(xx,y){return "M"+xx+" "+(y+t/2+g)+"l"+t/2+" "+(-t/2)+"l"+t/2+" "+t/2+"v"+(h-2*t-2*g+t)+"l"+(-t/2)+" "+t/2+"l"+(-t/2)+" "+(-t/2)+"z";};
     return {a:hz(t/2),g:hz(h),d:hz(H-t/2),f:vt(x,t/2-t/2),b:vt(x+W-t,0),e:vt(x,h-t/2),c:vt(x+W-t,h-t/2)}[k];}
-  var s="+1.969",x=0,out="";
+  var s="+4.2",x=0,out="";
   for(var i=0;i<s.length;i++){var c=s[i];
     if(c==="."){out+='<rect class="seg" x="'+(x-2)+'" y="'+(H-t)+'" width="'+t+'" height="'+t+'" rx="1"/>';x+=t+2;continue;}
     if(c==="+"){var m=H/2;out+='<path class="seg" d="M'+(x+2)+' '+(m-t/2)+'h22v'+t+'h-22zM'+(x+13-t/2)+' '+(m-11)+'h'+t+'v22h-'+t+'z"/>';x+=32;continue;}
